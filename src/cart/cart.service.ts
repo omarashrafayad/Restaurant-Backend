@@ -99,8 +99,10 @@ export class CartService {
         product: product
           ? {
               _id: product._id,
-              title: product.title,
-              titleAr: product.titleAr,
+              title: product.nameEn || product.title,
+              titleAr: product.nameAr || product.titleAr,
+              nameEn: product.nameEn || product.title,
+              nameAr: product.nameAr || product.titleAr,
               imageCover: product.imageCover,
               price: product.price,
             }

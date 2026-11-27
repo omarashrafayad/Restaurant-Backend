@@ -8,7 +8,7 @@ process.env.THROTTLE_DISABLED = 'true';
 process.env.JWT_SECRET ??= 'e2e-secret-e2e-secret-e2e-secret-123456';
 process.env.BASE_URL ??= 'http://localhost:5000';
 const dbName = `takefive_e2e_${process.pid}`;
-process.env.MONGO_URI = `${process.env.TEST_MONGO_URL ?? 'mongodb://localhost:27027'}/${dbName}?directConnection=true`;
+process.env.MONGO_URI = `${process.env.TEST_MONGO_URL ?? 'mongodb://127.0.0.1:27018'}/${dbName}?directConnection=true`;
 
 const { NestFactory } = await import('@nestjs/core');
 const { AppModule } = await import('../../dist/app.module.js');
@@ -78,33 +78,43 @@ export async function staff(role = 'admin') {
 }
 
 export async function createCategory(adminToken, name = uniq('Cat ')) {
-  const res = await api('POST', '/categories', { name }, adminToken);
+  const nameEn = typeof name === 'object' ? (name.nameEn || name.name) : name;
+  const nameAr = typeof name === 'object' ? (name.nameAr || 'قسم') : 'قسم';
+  const res = await api('POST', '/categories', { nameEn, nameAr }, adminToken);
   if (res.status !== 201) throw new Error(`category failed ${JSON.stringify(res.body)}`);
-  return res.body.data;
+  return { ...res.body.data, name: res.body.data.nameEn };
 }
 
 export async function createProduct(adminToken, categoryId, extra = {}) {
+  const title = extra.nameEn || extra.title || extra.name || uniq('Burger ');
+  const clone = { ...extra };
+  delete clone.title;
+  delete clone.name;
   const res = await api('POST', '/products', {
-    title: uniq('Burger '),
+    nameEn: title,
+    nameAr: extra.nameAr || 'برجر',
     price: 100,
     category: categoryId,
-    ...extra,
+    ...clone,
   }, adminToken);
   if (res.status !== 201) throw new Error(`product failed ${JSON.stringify(res.body)}`);
-  return res.body.data;
+  return { ...res.body.data, title: res.body.data.nameEn, name: res.body.data.nameEn };
 }
 
 export async function createZone(adminToken, extra = {}) {
+  const nameEn = extra.nameEn || extra.name || uniq('Zone ');
+  const clone = { ...extra };
+  delete clone.name;
   const res = await api('POST', '/delivery-zones', {
-    name: uniq('Zone '),
-    nameAr: 'منطقة',
+    nameEn,
+    nameAr: extra.nameAr || 'منطقة',
     deliveryFee: 25,
     minOrderAmount: 0,
     estimatedDeliveryMinutes: 40,
-    ...extra,
+    ...clone,
   }, adminToken);
   if (res.status !== 201) throw new Error(`zone failed ${JSON.stringify(res.body)}`);
-  return res.body.data;
+  return { ...res.body.data, name: res.body.data.nameEn };
 }
 
 /** Customer with a default address in a fresh zone and a cart ready to checkout. */

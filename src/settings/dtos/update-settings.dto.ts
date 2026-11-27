@@ -161,4 +161,9 @@ export class ToggleOrdersDto {
   @IsString()
   @MaxLength(200)
   pausedMessageAr?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  pausedMessage?: string;
 }

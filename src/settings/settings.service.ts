@@ -61,6 +61,11 @@ export class SettingsService {
       patch.pausedMessageEn = dto.pausedMessageEn.trim();
       patch.pausedMessage = patch.pausedMessageEn;
     }
+    if ((dto as any).pausedMessage) {
+      patch.pausedMessage = (dto as any).pausedMessage.trim();
+      patch.pausedMessageAr = patch.pausedMessageAr || patch.pausedMessage;
+      patch.pausedMessageEn = patch.pausedMessageEn || patch.pausedMessage;
+    }
 
     const value = await this.settingsModel
       .findOneAndUpdate(
@@ -117,7 +122,7 @@ export class SettingsService {
       isOpen,
       acceptingOrders: s.acceptingOrders,
       withinOpeningHours: withinHours,
-      message: messageEn,
+      message: messageAr || messageEn,
       messageEn,
       messageAr,
     };
@@ -144,14 +149,17 @@ export class SettingsService {
   async getPublic() {
     const s = await this.get();
     return {
+      name: s.nameEn || s.name,
       nameEn: s.nameEn || s.name,
       nameAr: s.nameAr,
       logo: s.logo,
+      description: s.descriptionEn || s.description,
       descriptionEn: s.descriptionEn || s.description,
       descriptionAr: s.descriptionAr,
       phone: s.phone,
       secondaryPhone: s.secondaryPhone,
       whatsapp: s.whatsapp,
+      address: s.addressEn || s.address,
       addressEn: s.addressEn || s.address,
       addressAr: s.addressAr,
       currency: s.currency,

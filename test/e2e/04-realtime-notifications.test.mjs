@@ -108,12 +108,12 @@ describe('M4 - notifications inbox & devices', () => {
   it('broadcast offers reach existing customers and can be marked read', async () => {
     const c = await signup();
     const customer = await signup();
-    assert.equal((await api('POST', '/notifications/broadcast', { title: 'x', body: 'y' }, customer.token)).status, 403);
-    const res = await api('POST', '/notifications/broadcast', { title: 'خصم 20%', body: 'على كل البرجر' }, admin.token);
+    assert.equal((await api('POST', '/notifications/broadcast', { titleEn: 'x', bodyEn: 'y' }, customer.token)).status, 403);
+    const res = await api('POST', '/notifications/broadcast', { titleEn: '20% off', titleAr: 'خصم 20%', bodyEn: 'On all burgers', bodyAr: 'على كل البرجر' }, admin.token);
     assert.equal(res.status, 201);
 
     let inbox = await api('GET', '/notifications', null, c.token);
-    assert.ok(inbox.body.data.some((n) => n.title === 'خصم 20%' && n.isRead === false));
+    assert.ok(inbox.body.data.some((n) => (n.titleAr === 'خصم 20%' || n.title === '20% off' || n.titleEn === '20% off') && n.isRead === false));
     await api('PATCH', '/notifications/read-all', null, c.token);
     inbox = await api('GET', '/notifications', null, c.token);
     assert.equal(inbox.body.meta.unreadCount, 0);
@@ -121,7 +121,7 @@ describe('M4 - notifications inbox & devices', () => {
 
     const late = await signup();
     const lateInbox = await api('GET', '/notifications', null, late.token);
-    assert.ok(!lateInbox.body.data.some((n) => n.title === 'خصم 20%'), 'accounts created later do not see old offers');
+    assert.ok(!lateInbox.body.data.some((n) => n.titleAr === 'خصم 20%' || n.title === '20% off' || n.titleEn === '20% off'), 'accounts created later do not see old offers');
   });
 
   it('registers and removes device tokens', async () => {

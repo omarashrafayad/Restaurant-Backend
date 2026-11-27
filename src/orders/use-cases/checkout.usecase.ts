@@ -200,7 +200,7 @@ export class CheckoutUseCase {
             { session },
           );
           if (res.modifiedCount === 0) {
-            throw new BadRequestException(`Sorry, ${line.product.title} just ran out`);
+            throw new BadRequestException(`Sorry, ${line.product.nameEn || line.product.title} just ran out`);
           }
         } else {
           await this.productRepository.model.updateOne(
@@ -220,10 +220,11 @@ export class CheckoutUseCase {
           customer: { name: user.name, phone: user.phone, email: user.email },
           cartItems: lines.map((l) => ({
             product: l.product._id,
-            title: l.product.title,
-            titleAr: l.product.titleAr || l.product.nameAr,
-            name: l.product.title,
-            nameAr: l.product.titleAr || l.product.nameAr,
+            title: l.product.nameEn || l.product.title,
+            titleAr: l.product.nameAr || l.product.titleAr,
+            name: l.product.nameEn || l.product.title,
+            nameEn: l.product.nameEn || l.product.title,
+            nameAr: l.product.nameAr || l.product.titleAr,
             imageCover: l.product.imageCover,
             quantity: l.quantity,
             price: l.price,

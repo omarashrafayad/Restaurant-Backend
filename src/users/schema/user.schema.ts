@@ -18,6 +18,9 @@ export class Address {
 
   /** Zone name snapshot (kept for display and legacy addresses). */
   @Prop({ trim: true })
+  city?: string;
+
+  @Prop({ trim: true })
   cityEn?: string;
 
   @Prop({ trim: true })

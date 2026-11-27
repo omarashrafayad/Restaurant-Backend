@@ -39,8 +39,12 @@ export class PromotionNotifier {
 
         await this.notifications.broadcast({
           type: NotificationType.PROMOTION,
-          title: `🔥 ${promo.title}`,
-          body: promo.description || `خصم ${promo.discountPercentage}% متاح دلوقتي في Take Five!`,
+          title: `🔥 ${promo.titleEn || promo.title || ''}`,
+          titleEn: `🔥 ${promo.titleEn || promo.title || ''}`,
+          titleAr: promo.titleAr ? `🔥 ${promo.titleAr}` : undefined,
+          body: promo.descriptionEn || promo.description || `خصم ${promo.discountPercentage}% متاح دلوقتي في Take Five!`,
+          bodyEn: promo.descriptionEn || promo.description || `خصم ${promo.discountPercentage}% متاح دلوقتي في Take Five!`,
+          bodyAr: promo.descriptionAr,
           data: { promotionId: promo._id.toString() },
         });
         sent++;

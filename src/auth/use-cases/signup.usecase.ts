@@ -39,10 +39,10 @@ export class SignupUseCase {
       phone: dto.phone,
     };
 
-    // if (dto.address) {
-    //   const address = await this.addressesService.buildAddress(dto.address);
-    //   userData.addresses = [{ ...address, phone: address.phone || dto.phone, isDefault: true }];
-    // }
+    if (dto.address) {
+      const address = await this.addressesService.buildAddress(dto.address);
+      userData.addresses = [{ ...address, phone: address.phone || dto.phone, isDefault: true }];
+    }
 
     const createdUser = await this.userRepository.create(userData);
     const token = signAccessToken(this.jwtService, createdUser);

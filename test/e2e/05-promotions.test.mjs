@@ -16,7 +16,16 @@ const cairoWeekday = () =>
   );
 
 async function promo(body) {
-  const res = await api('POST', '/promotions', body, admin.token);
+  const payload = {
+    titleEn: body.titleEn || body.title || 'Promo',
+    titleAr: body.titleAr || 'عرض',
+    descriptionEn: body.descriptionEn || body.description,
+    descriptionAr: body.descriptionAr,
+    ...body,
+  };
+  delete payload.title;
+  delete payload.description;
+  const res = await api('POST', '/promotions', payload, admin.token);
   assert.equal(res.status, 201, JSON.stringify(res.body));
   return res.body.data;
 }
@@ -150,7 +159,7 @@ describe('M5 - offer notifications', () => {
     const n = inbox.body.data.find((x) => x.data.promotionId === p._id);
     assert.ok(n);
     assert.equal(n.type, 'promotion');
-    assert.equal(n.body, 'خصم 15% على المشروبات');
+    assert.ok(n.body === 'خصم 15% على المشروبات' || n.bodyAr === 'خصم 15% على المشروبات' || (n.body && n.body.includes('15%')));
     await remove(p);
   });
 

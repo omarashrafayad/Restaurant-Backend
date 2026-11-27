@@ -32,7 +32,7 @@ describe('Review fixes', () => {
     const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(
       new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', weekday: 'short' }).format(new Date()),
     );
-    const scheduled = (await api('POST', '/promotions', { title: 'Other day', discountPercentage: 10, target: 'all', daysOfWeek: [(weekday + 2) % 7] }, admin.token)).body.data;
+    const scheduled = (await api('POST', '/promotions', { titleEn: 'Other day', titleAr: 'يوم آخر', discountPercentage: 10, target: 'all', daysOfWeek: [(weekday + 2) % 7] }, admin.token)).body.data;
     await api('POST', '/promotions/quick-apply', { discountPercentage: 15 }, admin.token);
     const res = await api('POST', '/promotions/quick-remove', { target: 'all' }, admin.token);
     assert.equal(res.body.data.modifiedCount, 1);
