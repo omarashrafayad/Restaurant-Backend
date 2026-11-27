@@ -91,8 +91,7 @@ export class UsersController {
   }
 
   @CreateUserSwagger()
-  // @Authorize(Roles.ADMIN)
-  @Public()
+  @Authorize(Roles.ADMIN)
   @Post()
   @UseInterceptors(FileInterceptor('profileImg', imageUploadOptions))
   async createUser(
