@@ -19,6 +19,12 @@ export class OrderItem {
   @Prop({ trim: true })
   titleAr?: string;
 
+  @Prop({ trim: true })
+  name?: string;
+
+  @Prop({ trim: true })
+  nameAr?: string;
+
   @Prop()
   imageCover?: string;
 
@@ -59,6 +65,7 @@ export class ShippingAddress {
 
   @Prop() alias?: string;
   @Prop() city?: string;
+  @Prop() cityAr?: string;
   @Prop() details?: string;
   @Prop() building?: string;
   @Prop() floor?: string;

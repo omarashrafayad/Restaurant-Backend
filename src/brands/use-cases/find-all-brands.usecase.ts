@@ -14,7 +14,11 @@ export class FindAllBrandsUseCase {
     const filterQuery: Record<string, any> = {};
 
     if (query.keyword) {
-      filterQuery.name = containsRegex(query.keyword);
+      filterQuery.$or = [
+        { nameEn: containsRegex(query.keyword) },
+        { nameAr: containsRegex(query.keyword) },
+        { name: containsRegex(query.keyword) },
+      ];
     }
 
     const result = await this.brandRepository.findPaginated(filterQuery, {
@@ -26,6 +30,9 @@ export class FindAllBrandsUseCase {
       lean: true,
     });
 
-    return plainToInstance(PaginatedResult<BrandResponseDto>, result);
+    result.data = result.data.map((b: any) =>
+      plainToInstance(BrandResponseDto, b, { excludeExtraneousValues: true }),
+    ) as any;
+    return result as unknown as PaginatedResult<BrandResponseDto>;
   }
 }

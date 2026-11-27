@@ -33,19 +33,31 @@ export class UpdateOrderStatusDto {
   @IsIn(STAFF_STATUSES as unknown as string[])
   status: (typeof STAFF_STATUSES)[number];
 
-  @ApiPropertyOptional({ example: 'Customer did not answer the phone' })
+  @ApiPropertyOptional({ example: 'Customer did not answer the phone', description: 'Status change reason in English' })
   @IsOptional()
   @IsString()
   @MaxLength(300)
   reason?: string;
+
+  @ApiPropertyOptional({ example: 'العميل لم يرد على الهاتف', description: 'Status change reason in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reasonAr?: string;
 }
 
 export class CancelOrderDto {
-  @ApiPropertyOptional({ example: 'Ordered by mistake' })
+  @ApiPropertyOptional({ example: 'Ordered by mistake', description: 'Cancellation reason in English' })
   @IsOptional()
   @IsString()
   @MaxLength(300)
   reason?: string;
+
+  @ApiPropertyOptional({ example: 'طلب بالخطأ', description: 'Cancellation reason in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  reasonAr?: string;
 }
 
 export class AddOrderReviewDto {

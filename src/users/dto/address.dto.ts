@@ -27,7 +27,7 @@ export class CoordinatesDto {
 
 /** Delivery address. `zone` comes from GET /delivery-zones/active. */
 export class AddressDto {
-  @ApiPropertyOptional({ example: 'Home' })
+  @ApiPropertyOptional({ example: 'المنزل', description: 'Address label (e.g. Home, Work, المنزل, العمل)' })
   @IsOptional()
   @IsString()
   @MaxLength(40)
@@ -38,7 +38,7 @@ export class AddressDto {
   @IsMongoId({ message: 'Invalid delivery zone' })
   zone: string;
 
-  @ApiProperty({ example: 'Group 12, Street 5' })
+  @ApiProperty({ example: 'المجموعة 12، عمارة 5', description: 'Address details in Arabic or English' })
   @IsNotEmpty({ message: 'Address details are required' })
   @IsString()
   @MaxLength(300)

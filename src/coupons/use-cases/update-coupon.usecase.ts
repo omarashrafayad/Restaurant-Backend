@@ -17,6 +17,12 @@ export class UpdateCouponUseCase {
     if (dto.expire) {
       updateData.expire = new Date(dto.expire);
     }
+    if (dto.descriptionEn !== undefined) {
+      updateData.descriptionEn = dto.descriptionEn.trim();
+    }
+    if (dto.descriptionAr !== undefined) {
+      updateData.descriptionAr = dto.descriptionAr.trim();
+    }
 
     const updated = await this.couponRepository.findByIdAndUpdate(id, updateData);
     if (!updated) {

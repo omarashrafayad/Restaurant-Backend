@@ -21,7 +21,11 @@ export class FindAllSubCategoriesUseCase {
     }
 
     if (query.keyword) {
-      filterQuery.name = containsRegex(query.keyword);
+      filterQuery.$or = [
+        { nameEn: containsRegex(query.keyword) },
+        { nameAr: containsRegex(query.keyword) },
+        { name: containsRegex(query.keyword) },
+      ];
     }
 
     const result = await this.subCategoryRepository.findPaginated(filterQuery, {
@@ -30,10 +34,13 @@ export class FindAllSubCategoriesUseCase {
       ignoreLimit: query.ignoreLimit,
       sort: query.sort,
       fields: query.fields,
-      populate: { path: 'category', select: 'name image' },
+      populate: { path: 'category', select: 'nameEn nameAr image' },
       lean: true,
     });
 
-    return plainToInstance(PaginatedResult<SubCategoryResponseDto>, result);
+    result.data = result.data.map((s: any) =>
+      plainToInstance(SubCategoryResponseDto, s, { excludeExtraneousValues: true }),
+    ) as any;
+    return result as unknown as PaginatedResult<SubCategoryResponseDto>;
   }
 }

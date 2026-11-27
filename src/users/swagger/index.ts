@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiBody, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiOperation, ApiResponse, ApiBody, ApiParam, ApiQuery, ApiConsumes } from '@nestjs/swagger';
 import { CreateUserDto } from '../dto/create-user.dto.js';
 import { UpdateUserDto } from '../dto/update-user.dto.js';
 import { ChangeMyPasswordDto, ChangePasswordDto } from '../dto/change-password.dto.js';
@@ -9,6 +9,7 @@ import { UserResponseDto } from '../dto/user-response.dto.js';
 export function CreateUserSwagger() {
   return applyDecorators(
     ApiOperation({ summary: 'Create a new user', description: 'Admin/Manager creates a new user' }),
+    ApiConsumes('multipart/form-data'),
     ApiBody({ type: CreateUserDto }),
     ApiResponse({ status: 201, type: UserResponseDto }),
     ApiResponse({ status: 400, description: 'Bad Request / Email already exists' }),
@@ -37,6 +38,7 @@ export function FindUserByIdSwagger() {
 export function UpdateUserSwagger() {
   return applyDecorators(
     ApiOperation({ summary: 'Update user by id' }),
+    ApiConsumes('multipart/form-data'),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiBody({ type: UpdateUserDto }),
     ApiResponse({ status: 200, type: UserResponseDto }),
@@ -72,6 +74,7 @@ export function GetMeSwagger() {
 export function UpdateMeSwagger() {
   return applyDecorators(
     ApiOperation({ summary: 'Update logged in user profile' }),
+    ApiConsumes('multipart/form-data'),
     ApiBody({ type: UpdateMeDto }),
     ApiResponse({ status: 200, type: UserResponseDto }),
   );

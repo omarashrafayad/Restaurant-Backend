@@ -20,6 +20,7 @@ export function configureApp(app: NestExpressApplication) {
   app.enableCors({ origin: origins === '*' ? true : origins, credentials: true });
   app.setGlobalPrefix('api/v1');
   app.use('/uploads', express.static(path.join(process.cwd(), 'uploads'), { maxAge: '7d' }));
+  app.use(express.static(path.join(process.cwd(), 'uploads'), { maxAge: '7d' }));
 
   app.useGlobalPipes(
     new ValidationPipe({

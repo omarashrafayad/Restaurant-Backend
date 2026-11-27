@@ -40,10 +40,22 @@ export class Settings {
   key: string;
 
   @Prop({ default: 'Take Five', trim: true })
-  name: string;
+  nameEn: string;
 
   @Prop({ default: 'تيك فايف', trim: true })
   nameAr: string;
+
+  @Prop({ trim: true })
+  descriptionEn?: string;
+
+  @Prop({ trim: true })
+  descriptionAr?: string;
+
+  /** Legacy mirrors kept for backward compatibility with database documents. */
+  @Prop({ trim: true }) name?: string;
+  @Prop({ trim: true }) description?: string;
+  @Prop({ trim: true }) address?: string;
+  @Prop({ trim: true }) pausedMessage?: string;
 
   @Prop()
   logo?: string;
@@ -59,7 +71,10 @@ export class Settings {
   whatsapp?: string;
 
   @Prop({ trim: true })
-  address?: string;
+  addressEn?: string;
+
+  @Prop({ trim: true })
+  addressAr?: string;
 
   @Prop({ default: 'EGP' })
   currency: string;
@@ -69,7 +84,10 @@ export class Settings {
   acceptingOrders: boolean;
 
   @Prop({ trim: true })
-  pausedMessage?: string;
+  pausedMessageEn?: string;
+
+  @Prop({ trim: true })
+  pausedMessageAr?: string;
 
   /** Empty list = open 24/7. */
   @Prop({ type: [OpeningHoursSchema], default: [] })

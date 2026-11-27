@@ -33,6 +33,7 @@ export class JwtAuthGuard implements CanActivate {
       context.getHandler(),
       context.getClass(),
     ]);
+    
 
     if (isPublic) return true;
     // Websocket connections are authenticated by the gateway itself.

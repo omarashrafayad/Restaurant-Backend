@@ -11,6 +11,13 @@ export interface Environment {
   timezone: string;
   smtp: ISmtp;
   firebase: IFirebase;
+  cloudinary?: ICloudinary;
+}
+
+export interface ICloudinary {
+  cloudName?: string;
+  apiKey?: string;
+  apiSecret?: string;
 }
 
 export interface ISmtp {

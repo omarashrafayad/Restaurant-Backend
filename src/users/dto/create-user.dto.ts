@@ -27,7 +27,7 @@ export class CreateUserDto {
   @Transform(({ value }) => (typeof value === 'string' ? normalizeEgMobile(value) : value), { toClassOnly: true })
   phone?: string;
 
-  @ApiPropertyOptional({ example: 'user.png' })
+  @ApiPropertyOptional({ type: 'string', format: 'binary', description: 'Profile image file' })
   @IsOptional()
   @IsString()
   profileImg?: string;

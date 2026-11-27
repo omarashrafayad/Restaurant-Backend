@@ -102,9 +102,10 @@ export class CheckoutUseCase {
       if (!zoneDoc) {
         issues.push('Sorry, we do not deliver to this area at the moment');
       } else {
+        const zoneName = zoneDoc.nameEn || (zoneDoc as any).name || '';
         zone = {
           _id: zoneDoc._id.toString(),
-          name: zoneDoc.name,
+          name: zoneName,
           nameAr: zoneDoc.nameAr,
           deliveryFee: zoneDoc.deliveryFee,
           minOrderAmount: zoneDoc.minOrderAmount ?? 0,
@@ -220,7 +221,9 @@ export class CheckoutUseCase {
           cartItems: lines.map((l) => ({
             product: l.product._id,
             title: l.product.title,
-            titleAr: l.product.titleAr,
+            titleAr: l.product.titleAr || l.product.nameAr,
+            name: l.product.title,
+            nameAr: l.product.titleAr || l.product.nameAr,
             imageCover: l.product.imageCover,
             quantity: l.quantity,
             price: l.price,
@@ -242,6 +245,7 @@ export class CheckoutUseCase {
             zone: new Types.ObjectId(zone!._id),
             alias: address!.alias,
             city: zone!.name,
+            cityAr: zone!.nameAr,
             details: address!.details,
             building: address!.building,
             floor: address!.floor,

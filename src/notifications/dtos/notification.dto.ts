@@ -19,24 +19,36 @@ export class RegisterDeviceDto {
   @IsIn(['customer', 'dashboard'])
   app?: string;
 
-  @ApiPropertyOptional({ enum: ['ar', 'en'], default: 'ar' })
+  @ApiPropertyOptional({ enum: ['ar', 'en'], default: 'ar', description: 'Device language preference' })
   @IsOptional()
   @IsIn(['ar', 'en'])
   lang?: string;
 }
 
 export class BroadcastDto {
-  @ApiProperty({ example: 'خصم 20% النهارده بس!' })
-  @IsNotEmpty()
+  @ApiProperty({ example: '20% off today only!', description: 'Broadcast notification title in English' })
+  @IsNotEmpty({ message: 'titleEn is required' })
   @IsString()
   @MaxLength(100)
-  title: string;
+  titleEn: string;
 
-  @ApiProperty({ example: 'على كل البرجر لحد الساعة 12 بالليل' })
-  @IsNotEmpty()
+  @ApiPropertyOptional({ example: 'خصم 20% النهارده بس!', description: 'Broadcast notification title in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  titleAr?: string;
+
+  @ApiProperty({ example: 'On all burgers until midnight', description: 'Broadcast notification body in English' })
+  @IsNotEmpty({ message: 'bodyEn is required' })
   @IsString()
   @MaxLength(500)
-  body: string;
+  bodyEn: string;
+
+  @ApiPropertyOptional({ example: 'على كل البرجر لحد الساعة 12 بالليل', description: 'Broadcast notification body in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  bodyAr?: string;
 }
 
 export class InboxQueryDto {

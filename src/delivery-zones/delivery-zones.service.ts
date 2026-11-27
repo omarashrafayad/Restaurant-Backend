@@ -57,8 +57,8 @@ export class DeliveryZonesService {
   async findActive() {
     const zones = await this.zoneRepository.model
       .find({ isActive: true })
-      .select('name nameAr deliveryFee minOrderAmount estimatedDeliveryMinutes')
-      .sort('name')
+      .select('nameEn nameAr deliveryFee minOrderAmount estimatedDeliveryMinutes')
+      .sort('nameEn')
       .lean();
     return { status: 'success', results: zones.length, data: zones };
   }

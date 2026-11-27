@@ -11,15 +11,20 @@ export class CreateCategoryUseCase {
   constructor(private readonly categoryRepository: CategoryRepository) {}
 
   async execute(dto: CreateCategoryDto): Promise<CategoryResponseDto> {
-    const exists = await this.categoryRepository.findOne({ name: dto.name.trim() });
+    const cleanEn = dto.nameEn.trim();
+    const exists = await this.categoryRepository.findOne({
+      $or: [{ nameEn: cleanEn }, { name: cleanEn }],
+    });
     if (exists) {
       throw new BadRequestException('Category already exists');
     }
 
-    const slug = slugify(dto.name, { lower: true });
+    const slug = slugify(cleanEn, { lower: true });
     const created = await this.categoryRepository.create({
       ...dto,
-      name: dto.name.trim(),
+      nameEn: cleanEn,
+      name: cleanEn,
+      nameAr: dto.nameAr?.trim(),
       slug,
     });
 

@@ -16,7 +16,8 @@ export class CheckDeliveryFeeUseCase {
     const zone = await this.zoneRepository.findOne({
       isActive: true,
       $or: [
-        { name: exactRegex(trimmed) },
+        { nameEn: exactRegex(trimmed) },
+        { name: exactRegex(trimmed) } as any,
         { nameAr: exactRegex(trimmed) },
       ],
     });
@@ -24,10 +25,10 @@ export class CheckDeliveryFeeUseCase {
     if (!zone) {
       const activeZones = await this.zoneRepository.find(
         { isActive: true },
-        { fields: 'name nameAr deliveryFee' },
+        { fields: 'nameEn nameAr deliveryFee' },
       );
       const allowedCities = activeZones.map(
-        (z: any) => `${z.name} (${z.nameAr || ''}) - ${z.deliveryFee} EGP`,
+        (z: any) => `${z.nameEn || z.name} (${z.nameAr || ''}) - ${z.deliveryFee} EGP`,
       );
 
       return {
@@ -42,11 +43,11 @@ export class CheckDeliveryFeeUseCase {
       available: true,
       data: {
         zoneId: (zone as any)._id,
-        name: (zone as any).name,
-        nameAr: (zone as any).nameAr,
-        deliveryFee: (zone as any).deliveryFee,
-        estimatedDeliveryMinutes: (zone as any).estimatedDeliveryMinutes,
-        minOrderAmount: (zone as any).minOrderAmount,
+        nameEn: zone.nameEn || (zone as any).name,
+        nameAr: zone.nameAr,
+        deliveryFee: zone.deliveryFee,
+        estimatedDeliveryMinutes: zone.estimatedDeliveryMinutes,
+        minOrderAmount: zone.minOrderAmount,
       },
     };
   }

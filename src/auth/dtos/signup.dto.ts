@@ -46,9 +46,9 @@ export class SignupDto {
   })
   phone: string;
 
-  @ApiPropertyOptional({ type: AddressDto, description: 'Optional first delivery address' })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => AddressDto)
-  address?: AddressDto;
+  // @ApiPropertyOptional({ type: AddressDto, description: 'Optional first delivery address' })
+  // @IsOptional()
+  // @ValidateNested()
+  // @Type(() => AddressDto)
+  // address?: AddressDto;
 }

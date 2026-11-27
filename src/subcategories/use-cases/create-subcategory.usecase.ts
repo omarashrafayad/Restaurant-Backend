@@ -26,14 +26,20 @@ export class CreateSubCategoryUseCase {
       throw new NotFoundException('No category found for this id');
     }
 
-    const exists = await this.subCategoryRepository.findOne({ name: dto.name.trim() });
+    const cleanEn = dto.nameEn.trim();
+    const exists = await this.subCategoryRepository.findOne({
+      $or: [{ nameEn: cleanEn }, { name: cleanEn }],
+    });
     if (exists) {
       throw new BadRequestException('SubCategory already exists');
     }
 
-    const slug = slugify(dto.name, { lower: true });
+    const slug = slugify(cleanEn, { lower: true });
     const created = await this.subCategoryRepository.create({
-      name: dto.name.trim(),
+      ...dto,
+      nameEn: cleanEn,
+      name: cleanEn,
+      nameAr: dto.nameAr?.trim(),
       slug,
       category: categoryId as any,
     });

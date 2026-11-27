@@ -14,8 +14,12 @@ import { NotFoundException } from '../common/error-handling/custom-excepction/no
 
 export interface NotifyInput {
   type: NotificationType;
-  title: string;
-  body: string;
+  titleEn?: string;
+  titleAr?: string;
+  bodyEn?: string;
+  bodyAr?: string;
+  title?: string;
+  body?: string;
   data?: Record<string, string>;
 }
 
@@ -68,14 +72,22 @@ export class NotificationsService {
 
   /** Personal notification: inbox + socket + push to the customer's phones. */
   async notifyUser(userId: string, input: NotifyInput) {
+    const title = (input.titleEn || input.title || '').trim();
+    const body = (input.bodyEn || input.body || '').trim();
     const doc = await this.notificationModel.create({
       audience: 'user',
       user: new Types.ObjectId(userId),
       ...input,
+      title,
+      body,
       data: input.data ?? {},
     });
     this.realtime.toUser(userId, SocketEvents.NOTIFICATION, doc.toObject());
-    await this.pushToUsers([userId], 'customer', { title: input.title, body: input.body, data: input.data });
+    await this.pushToUsers([userId], 'customer', {
+      title: input.titleAr || title,
+      body: input.bodyAr || body,
+      data: input.data,
+    });
     return doc;
   }
 
@@ -90,9 +102,21 @@ export class NotificationsService {
 
   /** Promotion / announcement for every customer: one inbox entry + topic push. */
   async broadcast(input: NotifyInput) {
-    const doc = await this.notificationModel.create({ audience: 'all', ...input, data: input.data ?? {} });
+    const title = (input.titleEn || input.title || '').trim();
+    const body = (input.bodyEn || input.body || '').trim();
+    const doc = await this.notificationModel.create({
+      audience: 'all',
+      ...input,
+      title,
+      body,
+      data: input.data ?? {},
+    });
     this.realtime.toAll(SocketEvents.NOTIFICATION, doc.toObject());
-    await this.push.sendToTopic(CUSTOMERS_TOPIC, { title: input.title, body: input.body, data: input.data });
+    await this.push.sendToTopic(CUSTOMERS_TOPIC, {
+      title: input.titleAr || title,
+      body: input.bodyAr || body,
+      data: input.data,
+    });
     return { status: 'success', data: doc.toObject() };
   }
 

@@ -12,8 +12,13 @@ export class UpdateCategoryUseCase {
 
   async execute(id: string, dto: UpdateCategoryDto): Promise<CategoryResponseDto> {
     const updateData: any = { ...dto };
-    if (dto.name) {
-      updateData.slug = slugify(dto.name, { lower: true });
+    if (dto.nameEn) {
+      updateData.nameEn = dto.nameEn.trim();
+      updateData.name = updateData.nameEn;
+      updateData.slug = slugify(updateData.nameEn, { lower: true });
+    }
+    if (dto.nameAr !== undefined) {
+      updateData.nameAr = dto.nameAr?.trim();
     }
 
     const updated = await this.categoryRepository.findByIdAndUpdate(id, updateData);

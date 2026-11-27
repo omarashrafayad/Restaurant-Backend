@@ -8,13 +8,16 @@ export class SubCategory {
   _id: Types.ObjectId;
 
   @Prop({
-    required: [true, 'SubCategory name is required'],
+    required: [true, 'SubCategory English name is required'],
     trim: true,
     unique: true,
-    minlength: [2, 'Too short SubCategory name'],
-    maxlength: [32, 'Too long SubCategory name'],
+    minlength: [2, 'Too short SubCategory English name'],
+    maxlength: [64, 'Too long SubCategory English name'],
   })
-  name: string;
+  nameEn: string;
+
+  @Prop({ trim: true, maxlength: [64, 'Too long SubCategory Arabic name'] })
+  nameAr?: string;
 
   @Prop({ lowercase: true })
   slug?: string;
@@ -31,3 +34,5 @@ export class SubCategory {
 }
 
 export const SubCategorySchema = SchemaFactory.createForClass(SubCategory);
+
+SubCategorySchema.index({ nameEn: 'text', nameAr: 'text' });

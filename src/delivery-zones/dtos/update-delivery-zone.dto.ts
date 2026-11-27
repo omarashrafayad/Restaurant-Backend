@@ -3,24 +3,24 @@ import { Type } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateDeliveryZoneDto {
-  @ApiPropertyOptional({ example: 'Madinaty' })
+  @ApiPropertyOptional({ example: 'Madinaty', description: 'Zone name in English' })
   @IsOptional()
   @IsString()
-  name?: string;
+  nameEn?: string;
 
-  @ApiPropertyOptional({ example: 'مدينتي' })
+  @ApiPropertyOptional({ example: 'مدينتي', description: 'Zone name in Arabic' })
   @IsOptional()
   @IsString()
   nameAr?: string;
 
-  @ApiPropertyOptional({ example: 35 })
+  @ApiPropertyOptional({ example: 35, description: 'Delivery fee' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(0)
   deliveryFee?: number;
 
-  @ApiPropertyOptional({ example: 35 })
+  @ApiPropertyOptional({ example: 35, description: 'Estimated delivery duration in minutes' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
@@ -33,7 +33,7 @@ export class UpdateDeliveryZoneDto {
   @IsBoolean()
   isActive?: boolean;
 
-  @ApiPropertyOptional({ example: 0 })
+  @ApiPropertyOptional({ example: 0, description: 'Minimum cart subtotal for this zone' })
   @IsOptional()
   @Type(() => Number)
   @IsNumber()

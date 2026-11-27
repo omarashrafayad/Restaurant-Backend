@@ -13,7 +13,7 @@ import { roundMoney } from '../common/utils/money.util.js';
 import { ProductPrice } from '../pricing/pricing.types.js';
 
 const PRODUCT_FIELDS =
-  'title titleAr imageCover price priceAfterDiscount category isAvailable trackStock quantity';
+  'title titleEn titleAr name nameEn nameAr description descriptionEn descriptionAr imageCover price priceAfterDiscount category isAvailable trackStock quantity';
 
 export interface PricedCartLine {
   _id: string;

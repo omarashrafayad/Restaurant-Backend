@@ -13,7 +13,7 @@ import { hhmmToMinutes, zonedParts } from '../common/utils/time.util.js';
 const CACHE_TTL_MS = 15_000;
 
 export interface RestaurantContact {
-  name: string;
+  nameEn: string;
   nameAr: string;
   phone: string;
   secondaryPhone?: string;
@@ -44,10 +44,28 @@ export class SettingsService {
   }
 
   async update(dto: UpdateSettingsDto): Promise<Settings> {
+    const patch: any = { ...dto };
+    if (dto.nameEn) {
+      patch.nameEn = dto.nameEn.trim();
+      patch.name = patch.nameEn;
+    }
+    if (dto.addressEn) {
+      patch.addressEn = dto.addressEn.trim();
+      patch.address = patch.addressEn;
+    }
+    if (dto.descriptionEn) {
+      patch.descriptionEn = dto.descriptionEn.trim();
+      patch.description = patch.descriptionEn;
+    }
+    if (dto.pausedMessageEn) {
+      patch.pausedMessageEn = dto.pausedMessageEn.trim();
+      patch.pausedMessage = patch.pausedMessageEn;
+    }
+
     const value = await this.settingsModel
       .findOneAndUpdate(
         { key: 'restaurant' },
-        { $set: dto },
+        { $set: patch },
         { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true, runValidators: true },
       )
       .lean<Settings>();
@@ -56,7 +74,7 @@ export class SettingsService {
   }
 
   async toggleOrders(dto: ToggleOrdersDto) {
-    const value = await this.update(dto);
+    const value = await this.update(dto as any);
     this.events.emit(SETTINGS_STATUS_CHANGED, await this.getStatus());
     return value;
   }
@@ -85,28 +103,36 @@ export class SettingsService {
     const s = await this.get(fresh);
     const withinHours = this.isWithinOpeningHours(s.openingHours, now);
     const isOpen = s.acceptingOrders && withinHours;
+    const messageEn = isOpen
+      ? undefined
+      : !s.acceptingOrders
+        ? s.pausedMessageEn || s.pausedMessage || 'The restaurant is not accepting orders right now'
+        : 'The restaurant is closed now, please check our opening hours';
+    const messageAr = isOpen
+      ? undefined
+      : !s.acceptingOrders
+        ? s.pausedMessageAr || s.pausedMessage || 'المطعم لا يستقبل طلبات حالياً'
+        : 'المطعم مغلق حالياً، برجاء مراجعة مواعيد العمل';
     return {
       isOpen,
       acceptingOrders: s.acceptingOrders,
       withinOpeningHours: withinHours,
-      message: isOpen
-        ? undefined
-        : !s.acceptingOrders
-          ? s.pausedMessage || 'The restaurant is not accepting orders right now'
-          : 'The restaurant is closed now, please check our opening hours',
+      message: messageEn,
+      messageEn,
+      messageAr,
     };
   }
 
   /** Throws a customer-friendly error when orders cannot be placed now. */
   async assertCanAcceptOrders(): Promise<void> {
     const status = await this.getStatus();
-    if (!status.isOpen) throw new BadRequestException(status.message!);
+    if (!status.isOpen) throw new BadRequestException(status.messageEn || status.messageAr!);
   }
 
   async getContact(): Promise<RestaurantContact> {
     const s = await this.get();
     return {
-      name: s.name,
+      nameEn: s.nameEn || s.name || '',
       nameAr: s.nameAr,
       phone: s.phone,
       secondaryPhone: s.secondaryPhone,
@@ -118,13 +144,16 @@ export class SettingsService {
   async getPublic() {
     const s = await this.get();
     return {
-      name: s.name,
+      nameEn: s.nameEn || s.name,
       nameAr: s.nameAr,
       logo: s.logo,
+      descriptionEn: s.descriptionEn || s.description,
+      descriptionAr: s.descriptionAr,
       phone: s.phone,
       secondaryPhone: s.secondaryPhone,
       whatsapp: s.whatsapp,
-      address: s.address,
+      addressEn: s.addressEn || s.address,
+      addressAr: s.addressAr,
       currency: s.currency,
       openingHours: s.openingHours,
       taxPercentage: s.taxPercentage,

@@ -10,7 +10,16 @@ export class UpdateDeliveryZoneUseCase {
   constructor(private readonly zoneRepository: DeliveryZoneRepository) {}
 
   async execute(id: string, dto: UpdateDeliveryZoneDto): Promise<DeliveryZoneResponseDto> {
-    const updated = await this.zoneRepository.findByIdAndUpdate(id, dto);
+    const patch: any = { ...dto };
+    if (dto.nameEn) {
+      patch.nameEn = dto.nameEn.trim();
+      patch.name = patch.nameEn;
+    }
+    if (dto.nameAr !== undefined) {
+      patch.nameAr = dto.nameAr?.trim();
+    }
+
+    const updated = await this.zoneRepository.findByIdAndUpdate(id, patch);
     if (!updated) {
       throw new NotFoundException(`No delivery zone found for id: ${id}`);
     }

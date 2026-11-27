@@ -15,8 +15,9 @@ export class FindAllDeliveryZonesUseCase {
 
     if (query.keyword) {
       filterQuery.$or = [
-        { name: containsRegex(query.keyword) },
+        { nameEn: containsRegex(query.keyword) },
         { nameAr: containsRegex(query.keyword) },
+        { name: containsRegex(query.keyword) },
       ];
     }
 
@@ -29,6 +30,9 @@ export class FindAllDeliveryZonesUseCase {
       lean: true,
     });
 
-    return plainToInstance(PaginatedResult<DeliveryZoneResponseDto>, result);
+    result.data = result.data.map((z: any) =>
+      plainToInstance(DeliveryZoneResponseDto, z, { excludeExtraneousValues: true }),
+    ) as any;
+    return result as unknown as PaginatedResult<DeliveryZoneResponseDto>;
   }
 }

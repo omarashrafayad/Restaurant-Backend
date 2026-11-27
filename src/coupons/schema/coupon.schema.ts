@@ -14,6 +14,12 @@ export class Coupon {
   })
   name: string;
 
+  @Prop({ trim: true })
+  descriptionEn?: string;
+
+  @Prop({ trim: true })
+  descriptionAr?: string;
+
   @Prop({ required: [true, 'Coupon expire time required'] })
   expire: Date;
 

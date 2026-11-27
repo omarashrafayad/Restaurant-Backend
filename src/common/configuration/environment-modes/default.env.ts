@@ -35,5 +35,10 @@ export const defaultEnv = (): Environment => {
       privateKey: env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n') || undefined,
       serviceAccountPath: env.FIREBASE_SERVICE_ACCOUNT_PATH || undefined,
     },
+    cloudinary: {
+      cloudName: env.CLOUDINARY_CLOUD_NAME || undefined,
+      apiKey: env.CLOUDINARY_API_KEY || undefined,
+      apiSecret: env.CLOUDINARY_API_SECRET || undefined,
+    },
   };
 };

@@ -11,16 +11,18 @@ export class CreateDeliveryZoneUseCase {
   constructor(private readonly zoneRepository: DeliveryZoneRepository) {}
 
   async execute(dto: CreateDeliveryZoneDto): Promise<DeliveryZoneResponseDto> {
+    const cleanEn = dto.nameEn.trim();
     const existing = await this.zoneRepository.findOne({
-      name: exactRegex(dto.name.trim()),
+      $or: [{ nameEn: exactRegex(cleanEn) }, { name: exactRegex(cleanEn) }],
     });
 
     if (existing) {
-      throw new BadRequestException(`Delivery zone "${dto.name}" already exists`);
+      throw new BadRequestException(`Delivery zone "${cleanEn}" already exists`);
     }
 
     const created = await this.zoneRepository.create({
-      name: dto.name.trim(),
+      nameEn: cleanEn,
+      name: cleanEn,
       nameAr: dto.nameAr?.trim(),
       deliveryFee: dto.deliveryFee,
       estimatedDeliveryMinutes: dto.estimatedDeliveryMinutes || 40,

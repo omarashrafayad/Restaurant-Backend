@@ -15,11 +15,21 @@ export type PromotionTarget = 'all' | 'category' | 'products';
 export class Promotion {
   _id: Types.ObjectId;
 
-  @Prop({ required: [true, 'Promotion title is required'], trim: true, maxlength: 100 })
-  title: string;
+  @Prop({ required: [true, 'Promotion English title is required'], trim: true, maxlength: 100 })
+  titleEn: string;
+
+  @Prop({ trim: true, maxlength: 100 })
+  titleAr?: string;
 
   @Prop({ trim: true, maxlength: 500 })
-  description?: string;
+  descriptionEn?: string;
+
+  @Prop({ trim: true, maxlength: 500 })
+  descriptionAr?: string;
+
+  /** Legacy mirrors kept for backward compatibility with database documents. */
+  @Prop({ trim: true }) title?: string;
+  @Prop({ trim: true }) description?: string;
 
   /** Optional home-screen banner (relative upload path). */
   @Prop()
@@ -74,3 +84,5 @@ export class Promotion {
 }
 
 export const PromotionSchema = SchemaFactory.createForClass(Promotion);
+
+PromotionSchema.index({ titleEn: 'text', titleAr: 'text', descriptionEn: 'text', descriptionAr: 'text' });

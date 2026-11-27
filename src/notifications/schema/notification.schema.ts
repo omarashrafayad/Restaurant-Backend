@@ -29,8 +29,14 @@ export class Notification {
   @Prop({ required: true, trim: true })
   title: string;
 
+  @Prop({ trim: true })
+  titleAr?: string;
+
   @Prop({ required: true, trim: true })
   body: string;
+
+  @Prop({ trim: true })
+  bodyAr?: string;
 
   /** Deep-link payload, e.g. { orderId } or { promotionId }. */
   @Prop({ type: Object, default: {} })

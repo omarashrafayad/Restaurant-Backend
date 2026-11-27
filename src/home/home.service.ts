@@ -7,7 +7,7 @@ import { PricingService } from '../pricing/pricing.service.js';
 import { PromotionsService } from '../promotions/promotions.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 
-const CARD_FIELDS = 'title titleAr imageCover price priceAfterDiscount category ratingsAverage ratingsQuantity sold isAvailable';
+const CARD_FIELDS = 'title titleEn titleAr name nameEn nameAr description descriptionEn descriptionAr imageCover price priceAfterDiscount category ratingsAverage ratingsQuantity sold isAvailable';
 
 @Injectable()
 export class HomeService {
@@ -35,7 +35,7 @@ export class HomeService {
     const [restaurant, offers, categories, bestSellers, newArrivals, topRated] = await Promise.all([
       this.settingsService.getPublic(),
       this.promotionsService.getActive(),
-      this.categoriesService.findRaw({}, { sort: 'name' }),
+      this.categoriesService.findRaw({}, { sort: 'nameEn' }),
       this.cards('-sold', 8),
       this.cards('-createdAt', 8),
       this.cards('-ratingsAverage -ratingsQuantity', 8),

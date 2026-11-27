@@ -44,6 +44,12 @@ export const envSchema = Joi.object({
   FIREBASE_PRIVATE_KEY: Joi.string().optional().allow(''),
   FIREBASE_SERVICE_ACCOUNT_PATH: Joi.string().optional().allow(''),
 
+  // Cloudinary (Image storage) - optional
+  CLOUDINARY_CLOUD_NAME: Joi.string().optional().allow(''),
+  CLOUDINARY_API_KEY: Joi.string().optional().allow(''),
+  CLOUDINARY_API_SECRET: Joi.string().optional().allow(''),
+  CLOUDINARY_URL: Joi.string().optional().allow(''),
+
   // Seed admin (used by `npm run seed`)
   ADMIN_EMAIL: Joi.string().email({ tlds: { allow: false } }).optional(),
   ADMIN_PASSWORD: Joi.string().min(8).optional(),

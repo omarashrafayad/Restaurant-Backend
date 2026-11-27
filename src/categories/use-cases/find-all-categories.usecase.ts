@@ -14,7 +14,11 @@ export class FindAllCategoriesUseCase {
     const filterQuery: Record<string, any> = {};
 
     if (query.keyword) {
-      filterQuery.name = containsRegex(query.keyword);
+      filterQuery.$or = [
+        { nameEn: containsRegex(query.keyword) },
+        { nameAr: containsRegex(query.keyword) },
+        { name: containsRegex(query.keyword) },
+      ];
     }
 
     const result = await this.categoryRepository.findPaginated(filterQuery, {
@@ -26,6 +30,9 @@ export class FindAllCategoriesUseCase {
       lean: true,
     });
 
-    return plainToInstance(PaginatedResult<CategoryResponseDto>, result);
+    result.data = result.data.map((c: any) =>
+      plainToInstance(CategoryResponseDto, c, { excludeExtraneousValues: true }),
+    ) as any;
+    return result as unknown as PaginatedResult<CategoryResponseDto>;
   }
 }

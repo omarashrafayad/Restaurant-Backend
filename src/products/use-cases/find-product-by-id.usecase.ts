@@ -16,9 +16,9 @@ export class FindProductByIdUseCase {
     const product = await this.productRepository.findById(id, {
       lean: true,
       populate: [
-        { path: 'category', select: 'name image _id' },
-        { path: 'brand', select: 'name image _id' },
-        { path: 'subcategories', select: 'name _id' },
+        { path: 'category', select: 'nameEn nameAr image _id' },
+        { path: 'brand', select: 'nameEn nameAr image _id' },
+        { path: 'subcategories', select: 'nameEn nameAr _id' },
       ],
     });
 

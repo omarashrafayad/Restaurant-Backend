@@ -7,7 +7,7 @@ services:
     command: ["--replSet", "rs0", "--bind_ip_all"]
     ulimits:
       nofile: { soft: 64000, hard: 64000 }
-    ports: ["27017:27017"]
+    ports: ["27018:27017"]
     volumes: [mongo-data:/data/db]
     healthcheck:
       # Initiates the replica set on first start, then reports healthy.
@@ -20,7 +20,7 @@ services:
     build: .
     env_file: .env
     environment:
-      MONGO_URI: mongodb://mongo:27017/takefive?replicaSet=rs0
+      MONGO_URI: mongodb+srv://omarayad3040_db_user:zooo8eymMQQUDSDe@resraurant-application.d1habcc.mongodb.net/
       NODE_ENV: production
     ports: ["5000:5000"]
     volumes: [uploads:/app/uploads]

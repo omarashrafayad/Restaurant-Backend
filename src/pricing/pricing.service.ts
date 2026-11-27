@@ -77,7 +77,7 @@ export class PricingService {
             discount: roundMoney(base.basePrice - promoPrice),
             promotion: {
               _id: best._id.toString(),
-              title: best.title,
+              title: best.titleEn || best.title || '',
               discountPercentage: best.discountPercentage,
               endDate: best.endDate,
             },

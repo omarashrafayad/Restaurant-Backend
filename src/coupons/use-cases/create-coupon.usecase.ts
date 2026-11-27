@@ -10,13 +10,16 @@ export class CreateCouponUseCase {
   constructor(private readonly couponRepository: CouponRepository) {}
 
   async execute(dto: CreateCouponDto): Promise<CouponResponseDto> {
-    const existing = await this.couponRepository.findOne({ name: dto.name.toUpperCase().trim() });
+    const code = dto.name.toUpperCase().trim();
+    const existing = await this.couponRepository.findOne({ name: code });
     if (existing) {
       throw new BadRequestException('Coupon with this name already exists');
     }
 
     const created = await this.couponRepository.create({
-      name: dto.name.toUpperCase().trim(),
+      name: code,
+      descriptionEn: dto.descriptionEn?.trim(),
+      descriptionAr: dto.descriptionAr?.trim(),
       expire: new Date(dto.expire),
       discount: dto.discount,
     });

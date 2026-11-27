@@ -38,17 +38,29 @@ export class OpeningHoursDto {
 }
 
 export class UpdateSettingsDto {
-  @ApiPropertyOptional({ example: 'Take Five' })
+  @ApiPropertyOptional({ example: 'Take Five', description: 'Store name in English' })
   @IsOptional()
   @IsString()
   @MaxLength(80)
-  name?: string;
+  nameEn?: string;
 
-  @ApiPropertyOptional({ example: 'تيك فايف' })
+  @ApiPropertyOptional({ example: 'تيك فايف', description: 'Store name in Arabic' })
   @IsOptional()
   @IsString()
   @MaxLength(80)
   nameAr?: string;
+
+  @ApiPropertyOptional({ example: 'Best burger joint in town', description: 'Store description in English' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descriptionEn?: string;
+
+  @ApiPropertyOptional({ example: 'أفضل مطعم برجر في المدينة', description: 'Store description in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descriptionAr?: string;
 
   @ApiPropertyOptional({ example: '01000000000' })
   @IsOptional()
@@ -68,22 +80,34 @@ export class UpdateSettingsDto {
   @MaxLength(20)
   whatsapp?: string;
 
-  @ApiPropertyOptional({ example: 'Madinaty, B2 Mall' })
+  @ApiPropertyOptional({ example: 'Madinaty, B2 Mall', description: 'Store address in English' })
   @IsOptional()
   @IsString()
   @MaxLength(300)
-  address?: string;
+  addressEn?: string;
+
+  @ApiPropertyOptional({ example: 'مدينتي، مول B2', description: 'Store address in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  addressAr?: string;
 
   @ApiPropertyOptional({ example: true })
   @IsOptional()
   @IsBoolean()
   acceptingOrders?: boolean;
 
-  @ApiPropertyOptional({ example: 'We are fully booked, back in 30 minutes' })
+  @ApiPropertyOptional({ example: 'We are fully booked, back in 30 minutes', description: 'Paused orders message in English' })
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  pausedMessage?: string;
+  pausedMessageEn?: string;
+
+  @ApiPropertyOptional({ example: 'المطعم مزدحم حالياً، سنعاود استقبال الطلبات خلال 30 دقيقة', description: 'Paused orders message in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  pausedMessageAr?: string;
 
   @ApiPropertyOptional({ type: [OpeningHoursDto] })
   @IsOptional()
@@ -130,5 +154,11 @@ export class ToggleOrdersDto {
   @IsOptional()
   @IsString()
   @MaxLength(200)
-  pausedMessage?: string;
+  pausedMessageEn?: string;
+
+  @ApiPropertyOptional({ example: 'سنعاود استقبال الطلبات خلال 30 دقيقة' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  pausedMessageAr?: string;
 }

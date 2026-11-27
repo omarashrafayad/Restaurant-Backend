@@ -21,17 +21,34 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { HHMM_REGEX } from '../../common/utils/time.util.js';
 
 export class CreatePromotionDto {
-  @ApiProperty({ example: 'Friday Burger Deal' })
-  @IsNotEmpty({ message: 'Promotion title is required' })
+  @ApiProperty({ example: 'Friday Burger Deal', description: 'Promotion title in English' })
+  @IsNotEmpty({ message: 'Promotion English title is required' })
   @IsString()
   @MaxLength(100)
-  title: string;
+  titleEn: string;
 
-  @ApiPropertyOptional({ example: 'خصم 20% على كل البرجر يوم الجمعة' })
+  @ApiPropertyOptional({ example: 'عرض برجر الجمعة', description: 'Promotion title in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  titleAr?: string;
+
+  @ApiPropertyOptional({ example: '20% off all burgers on Fridays', description: 'Promotion description in English' })
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  description?: string;
+  descriptionEn?: string;
+
+  @ApiPropertyOptional({ example: 'خصم 20% على كل البرجر يوم الجمعة', description: 'Promotion description in Arabic' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  descriptionAr?: string;
+
+  @ApiPropertyOptional({ type: 'string', format: 'binary', description: 'Promotional banner image' })
+  @IsOptional()
+  @IsString()
+  banner?: string;
 
   @ApiProperty({ example: 20 })
   @Type(() => Number)

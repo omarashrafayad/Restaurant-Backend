@@ -8,11 +8,11 @@ export class DeliveryZone {
   _id: Types.ObjectId;
 
   @Prop({
-    required: [true, 'Zone name is required'],
+    required: [true, 'Zone English name is required'],
     unique: true,
     trim: true,
   })
-  name: string;
+  nameEn: string;
 
   @Prop({ trim: true })
   nameAr?: string;
@@ -43,3 +43,5 @@ export class DeliveryZone {
 }
 
 export const DeliveryZoneSchema = SchemaFactory.createForClass(DeliveryZone);
+
+DeliveryZoneSchema.index({ nameEn: 'text', nameAr: 'text' });

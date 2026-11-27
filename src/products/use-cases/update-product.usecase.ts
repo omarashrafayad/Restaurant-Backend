@@ -59,15 +59,33 @@ export class UpdateProductUseCase {
     }
 
     const updateData: any = { ...dto };
-    if (dto.title) {
-      updateData.slug = slugify(dto.title, { lower: true });
+    if (dto.nameEn) {
+      const cleanEn = dto.nameEn.trim();
+      updateData.nameEn = cleanEn;
+      updateData.title = cleanEn;
+      updateData.name = cleanEn;
+      updateData.slug = slugify(cleanEn, { lower: true });
+    }
+
+    if (dto.nameAr !== undefined) {
+      updateData.nameAr = dto.nameAr?.trim();
+      updateData.titleAr = updateData.nameAr;
+    }
+
+    if (dto.descriptionEn !== undefined) {
+      updateData.descriptionEn = dto.descriptionEn?.trim();
+      updateData.description = updateData.descriptionEn;
+    }
+
+    if (dto.descriptionAr !== undefined) {
+      updateData.descriptionAr = dto.descriptionAr?.trim();
     }
 
     const updated = await this.productRepository.findByIdAndUpdate(id, updateData, {
       populate: [
-        { path: 'category', select: 'name image _id' },
-        { path: 'brand', select: 'name image _id' },
-        { path: 'subcategories', select: 'name _id' },
+        { path: 'category', select: 'nameEn nameAr image _id' },
+        { path: 'brand', select: 'nameEn nameAr image _id' },
+        { path: 'subcategories', select: 'nameEn nameAr _id' },
       ],
     });
 

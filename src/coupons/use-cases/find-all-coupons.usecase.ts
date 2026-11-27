@@ -14,7 +14,11 @@ export class FindAllCouponsUseCase {
     const filterQuery: Record<string, any> = {};
 
     if (query.keyword) {
-      filterQuery.name = containsRegex(query.keyword);
+      filterQuery.$or = [
+        { name: containsRegex(query.keyword) },
+        { description: containsRegex(query.keyword) },
+        { descriptionAr: containsRegex(query.keyword) },
+      ];
     }
 
     const result = await this.couponRepository.findPaginated(filterQuery, {

@@ -51,9 +51,22 @@ export class CreateProductUseCase {
       throw new BadRequestException('priceAfterDiscount must be lower than price');
     }
 
-    const slug = slugify(dto.title, { lower: true });
+    const cleanEn = dto.nameEn.trim();
+    const cleanAr = dto.nameAr?.trim();
+    const cleanDescEn = dto.descriptionEn?.trim();
+    const cleanDescAr = dto.descriptionAr?.trim();
+
+    const slug = slugify(cleanEn, { lower: true });
     const product = await this.productRepository.create({
       ...dto,
+      nameEn: cleanEn,
+      nameAr: cleanAr || undefined,
+      descriptionEn: cleanDescEn || undefined,
+      descriptionAr: cleanDescAr || undefined,
+      title: cleanEn,
+      name: cleanEn,
+      titleAr: cleanAr || undefined,
+      description: cleanDescEn || undefined,
       slug,
     });
 

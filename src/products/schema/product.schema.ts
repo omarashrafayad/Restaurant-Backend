@@ -8,24 +8,28 @@ export class Product {
   _id: Types.ObjectId;
 
   @Prop({
-    required: true,
+    required: [true, 'Product English name is required'],
     trim: true,
-    minlength: [3, 'Too short product title'],
-    maxlength: [100, 'Too long product title'],
+    minlength: [3, 'Too short product English name'],
+    maxlength: [100, 'Too long product English name'],
   })
-  title: string;
+  nameEn: string;
+
+  @Prop({ trim: true, maxlength: [100, 'Too long product Arabic name'] })
+  nameAr?: string;
 
   @Prop({ lowercase: true })
   slug?: string;
 
-  @Prop({ trim: true, maxlength: [100, 'Too long product title'] })
-  titleAr?: string;
+  @Prop({ trim: true, maxlength: [2000, 'Too long product English description'] })
+  descriptionEn?: string;
 
-  @Prop({ trim: true, maxlength: [2000, 'Too long product description'] })
-  description?: string;
-
-  @Prop({ trim: true, maxlength: [2000, 'Too long product description'] })
+  @Prop({ trim: true, maxlength: [2000, 'Too long product Arabic description'] })
   descriptionAr?: string;
+
+  /** Legacy mirrors kept for backward compatibility with database documents. */
+  @Prop({ trim: true }) title?: string;
+  @Prop({ trim: true }) titleAr?: string;
 
   /** Restaurant switch: hide/disable an item without deleting it ("sold out today"). */
   @Prop({ default: true, index: true })
@@ -91,11 +95,18 @@ export class Product {
 
 export const ProductSchema = SchemaFactory.createForClass(Product);
 
-ProductSchema.index({ title: 'text', titleAr: 'text', description: 'text' });
+ProductSchema.index({
+  nameEn: 'text',
+  nameAr: 'text',
+  descriptionEn: 'text',
+  descriptionAr: 'text',
+  title: 'text',
+  titleAr: 'text',
+});
 
 ProductSchema.pre(/^find/, function () {
   (this as any).populate({
     path: 'category',
-    select: 'name image _id',
+    select: 'nameEn nameAr image _id',
   });
 });

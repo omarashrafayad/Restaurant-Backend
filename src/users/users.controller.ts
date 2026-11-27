@@ -38,6 +38,7 @@ import {
   ChangeMyPasswordSwagger,
   DeleteMeSwagger,
 } from './swagger/index.js';
+import { Public } from '../auth/decorator/public.decorator.js';
 
 @ApiTags(APi_TAGS.USERS)
 @Controller('user')
@@ -90,7 +91,8 @@ export class UsersController {
   }
 
   @CreateUserSwagger()
-  @Authorize(Roles.ADMIN)
+  // @Authorize(Roles.ADMIN)
+  @Public()
   @Post()
   @UseInterceptors(FileInterceptor('profileImg', imageUploadOptions))
   async createUser(

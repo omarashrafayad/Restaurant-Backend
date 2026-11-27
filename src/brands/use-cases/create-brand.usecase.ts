@@ -11,15 +11,20 @@ export class CreateBrandUseCase {
   constructor(private readonly brandRepository: BrandRepository) {}
 
   async execute(dto: CreateBrandDto): Promise<BrandResponseDto> {
-    const exists = await this.brandRepository.findOne({ name: dto.name.trim() });
+    const cleanEn = dto.nameEn.trim();
+    const exists = await this.brandRepository.findOne({
+      $or: [{ nameEn: cleanEn }, { name: cleanEn }],
+    });
     if (exists) {
       throw new BadRequestException('Brand already exists');
     }
 
-    const slug = slugify(dto.name, { lower: true });
+    const slug = slugify(cleanEn, { lower: true });
     const created = await this.brandRepository.create({
       ...dto,
-      name: dto.name.trim(),
+      nameEn: cleanEn,
+      name: cleanEn,
+      nameAr: dto.nameAr?.trim(),
       slug,
     });
 

@@ -33,9 +33,12 @@ export class FindAllProductsUseCase {
     if (query.minRating !== undefined) filter.ratingsAverage = { $gte: query.minRating };
     if (query.keyword) {
       filter.$or = [
+        { nameEn: containsRegex(query.keyword) },
+        { nameAr: containsRegex(query.keyword) },
+        { descriptionEn: containsRegex(query.keyword) },
+        { descriptionAr: containsRegex(query.keyword) },
         { title: containsRegex(query.keyword) },
         { titleAr: containsRegex(query.keyword) },
-        { description: containsRegex(query.keyword) },
       ];
     }
 
@@ -45,9 +48,9 @@ export class FindAllProductsUseCase {
       ignoreLimit: query.ignoreLimit,
       sort: query.sort,
       populate: [
-        { path: 'category', select: 'name image _id' },
-        { path: 'brand', select: 'name image _id' },
-        { path: 'subcategories', select: 'name _id' },
+        { path: 'category', select: 'nameEn nameAr image _id' },
+        { path: 'brand', select: 'nameEn nameAr image _id' },
+        { path: 'subcategories', select: 'nameEn nameAr _id' },
       ],
     });
 

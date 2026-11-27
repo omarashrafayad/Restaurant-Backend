@@ -8,13 +8,16 @@ export class Category {
   _id: Types.ObjectId;
 
   @Prop({
-    required: [true, 'Category required'],
+    required: [true, 'Category English name required'],
     unique: true,
-    minlength: [3, 'Too short category name'],
-    maxlength: [32, 'Too long category name'],
+    minlength: [2, 'Too short category English name'],
+    maxlength: [64, 'Too long category English name'],
     trim: true,
   })
-  name: string;
+  nameEn: string;
+
+  @Prop({ trim: true, maxlength: [64, 'Too long category Arabic name'] })
+  nameAr?: string;
 
   @Prop({ lowercase: true })
   slug?: string;
@@ -27,3 +30,5 @@ export class Category {
 }
 
 export const CategorySchema = SchemaFactory.createForClass(Category);
+
+CategorySchema.index({ nameEn: 'text', nameAr: 'text' });

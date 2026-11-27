@@ -19,8 +19,8 @@ import { dateRangeFilter, isPromotionActive } from './promotion-schedule.js';
 import { Promotion } from './schema/promotion.schema.js';
 
 const POPULATE = [
-  { path: 'categories', select: 'name image' },
-  { path: 'products', select: 'title titleAr price imageCover' },
+  { path: 'categories', select: 'nameEn nameAr image' },
+  { path: 'products', select: 'nameEn nameAr price imageCover' },
 ];
 
 @Injectable()
@@ -65,9 +65,22 @@ export class PromotionsService {
     }
   }
 
-  private normalize(dto: Partial<CreatePromotionDto>) {
+  private normalize(dto: Partial<CreatePromotionDto> & { title?: string; description?: string }) {
     const data: Record<string, any> = { ...dto };
-    if (dto.title) data.title = dto.title.trim();
+    const cleanTitleEn = (dto.titleEn || dto.title || '').trim();
+    if (cleanTitleEn) {
+      data.titleEn = cleanTitleEn;
+      data.title = cleanTitleEn;
+    }
+    if (dto.titleAr) data.titleAr = dto.titleAr.trim();
+
+    const cleanDescEn = (dto.descriptionEn || dto.description || '').trim();
+    if (cleanDescEn) {
+      data.descriptionEn = cleanDescEn;
+      data.description = cleanDescEn;
+    }
+    if (dto.descriptionAr) data.descriptionAr = dto.descriptionAr.trim();
+
     if (dto.startDate) data.startDate = new Date(dto.startDate);
     if (dto.endDate) data.endDate = new Date(dto.endDate);
     // Keep only the ids relevant to the chosen target.
@@ -118,7 +131,15 @@ export class PromotionsService {
 
   async findAll(query: PaginationDto): Promise<PaginatedResult<PromotionResponseDto>> {
     const filter: Record<string, any> = {};
-    if (query.keyword) filter.title = containsRegex(query.keyword);
+    if (query.keyword) {
+      filter.$or = [
+        { titleEn: containsRegex(query.keyword) },
+        { titleAr: containsRegex(query.keyword) },
+        { descriptionEn: containsRegex(query.keyword) },
+        { descriptionAr: containsRegex(query.keyword) },
+        { title: containsRegex(query.keyword) },
+      ];
+    }
     const result = await this.promotionRepository.findPaginated(filter, {
       page: query.page,
       limit: query.limit,
@@ -148,7 +169,8 @@ export class PromotionsService {
     const target = dto.target ?? 'all';
     const tomorrow = new Date(startOfZonedDay(todayStr()).getTime() + 24 * 3600 * 1000);
     return this.create({
-      title: dto.title ?? `خصم ${dto.discountPercentage}%`,
+      titleEn: dto.title ?? `Discount ${dto.discountPercentage}%`,
+      titleAr: dto.title ?? `خصم ${dto.discountPercentage}%`,
       discountPercentage: dto.discountPercentage,
       target,
       categories: target === 'category' && dto.categoryId ? [dto.categoryId] : undefined,

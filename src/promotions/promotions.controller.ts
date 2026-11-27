@@ -9,7 +9,12 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { imageUploadOptions } from '../common/files/upload-options.js';
+import { processAndSaveImage } from '../common/files/utils/file.util.js';
 import { ApiTags } from '@nestjs/swagger';
 import { APi_TAGS } from '../common/swagger/constant.js';
 import { PromotionsService } from './promotions.service.js';
@@ -67,7 +72,14 @@ export class PromotionsController {
   @CreatePromotionSwagger()
   @Authorize(Roles.ADMIN, Roles.MANAGER)
   @Post()
-  async createPromotion(@Body() body: CreatePromotionDto) {
+  @UseInterceptors(FileInterceptor('banner', imageUploadOptions))
+  async createPromotion(
+    @Body() body: CreatePromotionDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    if (file) {
+      body.banner = await processAndSaveImage(file.buffer, 'promotions', 'banner', 1200, 600);
+    }
     return this.promotionsService.create(body);
   }
 
@@ -81,10 +93,15 @@ export class PromotionsController {
   @UpdatePromotionSwagger()
   @Authorize(Roles.ADMIN, Roles.MANAGER)
   @Patch(':id')
+  @UseInterceptors(FileInterceptor('banner', imageUploadOptions))
   async updatePromotion(
     @Param('id') id: string,
     @Body() body: UpdatePromotionDto,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
+    if (file) {
+      body.banner = await processAndSaveImage(file.buffer, 'promotions', 'banner', 1200, 600);
+    }
     return this.promotionsService.update(id, body);
   }
 

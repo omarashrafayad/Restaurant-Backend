@@ -15,13 +15,13 @@ export class AddressesService {
   ) {}
 
   /** Validates the zone and returns the normalised address to store. */
-  async buildAddress<T extends Partial<AddressDto>>(dto: T): Promise<T & { city?: string }> {
+  async buildAddress<T extends Partial<AddressDto>>(dto: T): Promise<T & { city?: string; cityEn?: string; cityAr?: string }> {
     if (!dto.zone) return dto;
     const zone = await this.zoneRepository.findOne({ _id: dto.zone as any, isActive: true });
     if (!zone) {
       throw new BadRequestException('Sorry, we do not deliver to this area yet');
     }
-    return { ...dto, city: zone.name };
+    return { ...dto, city: zone.nameEn, cityEn: zone.nameEn, cityAr: zone.nameAr };
   }
 
   private async getUser(userId: string) {
@@ -75,7 +75,7 @@ export class AddressesService {
   async getLoggedUserAddresses(userId: string) {
     const user = await this.userRepository.model
       .findById(userId)
-      .populate('addresses.zone', 'name nameAr deliveryFee minOrderAmount estimatedDeliveryMinutes isActive')
+      .populate('addresses.zone', 'nameEn nameAr deliveryFee minOrderAmount estimatedDeliveryMinutes isActive')
       .lean();
     if (!user) throw new NotFoundException('User not found');
 
