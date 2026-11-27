@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { UsersModule } from '../users/users.module.js';
 import { MailModule } from '../mail/mail.module.js';
-import { AddressesModule } from '../addresses/addresses.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { SignupUseCase } from './use-cases/signup.usecase.js';
@@ -16,7 +15,6 @@ import { RolesGuard } from './guards/roles.guard.js';
   imports: [
     UsersModule,
     MailModule,
-    AddressesModule,
   ],
   controllers: [AuthController],
   providers: [

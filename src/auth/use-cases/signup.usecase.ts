@@ -8,14 +8,12 @@ import { BadRequestException } from '../../common/error-handling/custom-excepcti
 import { plainToInstance } from 'class-transformer';
 import { signAccessToken } from '../utils/token.util.js';
 import slugify from 'slugify';
-import { AddressesService } from '../../addresses/addresses.service.js';
 
 @Injectable()
 export class SignupUseCase {
   constructor(
     private readonly userRepository: UserRepository,
     private readonly jwtService: JwtService,
-    private readonly addressesService: AddressesService,
   ) {}
 
   async execute(dto: SignupDto): Promise<AuthResponseDto> {
@@ -38,11 +36,6 @@ export class SignupUseCase {
       password: dto.password,
       phone: dto.phone,
     };
-
-    if (dto.address) {
-      const address = await this.addressesService.buildAddress(dto.address);
-      userData.addresses = [{ ...address, phone: address.phone || dto.phone, isDefault: true }];
-    }
 
     const createdUser = await this.userRepository.create(userData);
     const token = signAccessToken(this.jwtService, createdUser);

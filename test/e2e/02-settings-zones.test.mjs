@@ -80,12 +80,14 @@ describe('M2 - signup & addresses with delivery zones', () => {
     assert.ok(!ids.includes(inactive._id));
   });
 
-  it('saves the signup address with its zone and location', async () => {
+  it('saves an address with its zone and location', async () => {
     const admin = await staff('admin');
     const zone = await createZone(admin.token, { name: uniq('Shorouk '), deliveryFee: 30 });
-    const { token } = await signup({
-      address: { zone: zone._id, details: 'Street 1', floor: '2', coordinates: { lat: 30.1, lng: 31.6 }, locationUrl: 'https://maps.google.com/?q=30.1,31.6' },
-    });
+    const { token } = await signup();
+    const addRes = await api('POST', '/addresses', {
+      zone: zone._id, details: 'Street 1', floor: '2', coordinates: { lat: 30.1, lng: 31.6 }, locationUrl: 'https://maps.google.com/?q=30.1,31.6',
+    }, token);
+    assert.equal(addRes.status, 201);
     const res = await api('GET', '/addresses', null, token);
     assert.equal(res.body.data.length, 1);
     const addr = res.body.data[0];

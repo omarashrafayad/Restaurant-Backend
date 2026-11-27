@@ -6,11 +6,9 @@ import {
   Matches,
   MaxLength,
   MinLength,
-  ValidateNested,
 } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { AddressDto } from '../../users/dto/address.dto.js';
 import { EG_MOBILE_REGEX, normalizeEgMobile } from '../../common/utils/phone.util.js';
 
 export class SignupDto {
@@ -45,10 +43,4 @@ export class SignupDto {
     toClassOnly: true,
   })
   phone: string;
-
-  @ApiPropertyOptional({ type: AddressDto, description: 'Optional first delivery address' })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => AddressDto)
-  address?: AddressDto;
 }

@@ -39,7 +39,7 @@ export class AddressesService {
     const address = await this.buildAddress(dto);
     const makeDefault = address.isDefault || user.addresses.length === 0;
     if (makeDefault) user.addresses.forEach((a) => (a.isDefault = false));
-    user.addresses.push({ ...address, isDefault: makeDefault } as any);
+    user.addresses.push({ ...address, phone: address.phone || user.phone, isDefault: makeDefault } as any);
     await user.save();
 
     return {
