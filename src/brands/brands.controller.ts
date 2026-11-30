@@ -37,6 +37,7 @@ import {
 export class BrandsController {
   constructor(private readonly brandsService: BrandsService) {}
 
+  
   @FindAllBrandsSwagger()
   @Public()
   @Get()
