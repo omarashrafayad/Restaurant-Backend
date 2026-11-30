@@ -1,4 +1,4 @@
-name: Deploy to Monster via FTP
+name: Deploy to MonsterASP.NET via FTP
 
 on:
   push:
@@ -23,24 +23,28 @@ jobs:
           npm ci
           npm run typecheck
           npm run build
+          npm prune --omit=dev
+          mkdir -p logs && touch logs/.keep
 
-      - name: Sync files via FTP
+      - name: Sync files to MonsterASP.NET wwwroot via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          # Change server-dir to your Monster FTP target folder if needed (e.g. ./wwwroot/ or ./public_html/)
-          server-dir: ./
+          # MonsterASP.NET serves sites from /wwwroot/ (one level inside the FTP root)
+          server-dir: ./wwwroot/
           exclude: |
             **/.git*
             **/.git*/**
             .github/**
-            node_modules/**
             src/**
             test/**
             docs/**
             .env*
             uploads/**
+            logs/*.log
             docker-compose.yml
             Dockerfile
+            tsconfig*.json
+            nest-cli.json
