@@ -5,6 +5,7 @@ import { BrandResponseDto } from '../dtos/brand-response.dto.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
 import { plainToInstance } from 'class-transformer';
 import slugify from 'slugify';
+import { exactRegex } from '../../common/utils/regex.util.js';
 
 @Injectable()
 export class CreateBrandUseCase {
@@ -13,7 +14,7 @@ export class CreateBrandUseCase {
   async execute(dto: CreateBrandDto): Promise<BrandResponseDto> {
     const cleanEn = dto.nameEn.trim();
     const exists = await this.brandRepository.findOne({
-      $or: [{ nameEn: cleanEn }, { name: cleanEn }],
+      nameEn: exactRegex(cleanEn),
     });
     if (exists) {
       throw new BadRequestException('Brand already exists');
@@ -23,7 +24,6 @@ export class CreateBrandUseCase {
     const created = await this.brandRepository.create({
       ...dto,
       nameEn: cleanEn,
-      name: cleanEn,
       nameAr: dto.nameAr?.trim(),
       slug,
     });

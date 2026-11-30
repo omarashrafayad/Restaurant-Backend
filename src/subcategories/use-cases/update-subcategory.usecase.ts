@@ -12,7 +12,7 @@ export class UpdateSubCategoryUseCase {
   constructor(
     private readonly subCategoryRepository: SubCategoryRepository,
     private readonly categoryRepository: CategoryRepository,
-  ) {}
+  ) { }
 
   async execute(id: string, dto: UpdateSubCategoryDto): Promise<SubCategoryResponseDto> {
     if (dto.category) {
@@ -25,7 +25,6 @@ export class UpdateSubCategoryUseCase {
     const updateData: any = { ...dto };
     if (dto.nameEn) {
       updateData.nameEn = dto.nameEn.trim();
-      updateData.name = updateData.nameEn;
       updateData.slug = slugify(updateData.nameEn, { lower: true });
     }
     if (dto.nameAr !== undefined) {

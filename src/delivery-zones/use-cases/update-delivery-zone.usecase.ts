@@ -7,13 +7,12 @@ import { plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class UpdateDeliveryZoneUseCase {
-  constructor(private readonly zoneRepository: DeliveryZoneRepository) {}
+  constructor(private readonly zoneRepository: DeliveryZoneRepository) { }
 
   async execute(id: string, dto: UpdateDeliveryZoneDto): Promise<DeliveryZoneResponseDto> {
     const patch: any = { ...dto };
     if (dto.nameEn) {
       patch.nameEn = dto.nameEn.trim();
-      patch.name = patch.nameEn;
     }
     if (dto.nameAr !== undefined) {
       patch.nameAr = dto.nameAr?.trim();

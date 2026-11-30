@@ -5,15 +5,16 @@ import { CategoryResponseDto } from '../dtos/category-response.dto.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
 import { plainToInstance } from 'class-transformer';
 import slugify from 'slugify';
+import { exactRegex } from '../../common/utils/regex.util.js';
 
 @Injectable()
 export class CreateCategoryUseCase {
-  constructor(private readonly categoryRepository: CategoryRepository) {}
+  constructor(private readonly categoryRepository: CategoryRepository) { }
 
   async execute(dto: CreateCategoryDto): Promise<CategoryResponseDto> {
     const cleanEn = dto.nameEn.trim();
     const exists = await this.categoryRepository.findOne({
-      $or: [{ nameEn: cleanEn }, { name: cleanEn }],
+      nameEn: exactRegex(cleanEn),
     });
     if (exists) {
       throw new BadRequestException('Category already exists');
@@ -23,7 +24,6 @@ export class CreateCategoryUseCase {
     const created = await this.categoryRepository.create({
       ...dto,
       nameEn: cleanEn,
-      name: cleanEn,
       nameAr: dto.nameAr?.trim(),
       slug,
     });

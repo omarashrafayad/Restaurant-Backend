@@ -8,13 +8,12 @@ import slugify from 'slugify';
 
 @Injectable()
 export class UpdateBrandUseCase {
-  constructor(private readonly brandRepository: BrandRepository) {}
+  constructor(private readonly brandRepository: BrandRepository) { }
 
   async execute(id: string, dto: UpdateBrandDto): Promise<BrandResponseDto> {
     const updateData: any = { ...dto };
     if (dto.nameEn) {
       updateData.nameEn = dto.nameEn.trim();
-      updateData.name = updateData.nameEn;
       updateData.slug = slugify(updateData.nameEn, { lower: true });
     }
     if (dto.nameAr !== undefined) {

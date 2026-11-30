@@ -7,13 +7,14 @@ import { BadRequestException } from '../../common/error-handling/custom-excepcti
 import { NotFoundException } from '../../common/error-handling/custom-excepction/not-found.exception.js';
 import { plainToInstance } from 'class-transformer';
 import slugify from 'slugify';
+import { exactRegex } from '../../common/utils/regex.util.js';
 
 @Injectable()
 export class CreateSubCategoryUseCase {
   constructor(
     private readonly subCategoryRepository: SubCategoryRepository,
     private readonly categoryRepository: CategoryRepository,
-  ) {}
+  ) { }
 
   async execute(dto: CreateSubCategoryDto, categoryIdFromParam?: string): Promise<SubCategoryResponseDto> {
     const categoryId = dto.category || categoryIdFromParam;
@@ -28,7 +29,7 @@ export class CreateSubCategoryUseCase {
 
     const cleanEn = dto.nameEn.trim();
     const exists = await this.subCategoryRepository.findOne({
-      $or: [{ nameEn: cleanEn }, { name: cleanEn }],
+      nameEn: exactRegex(cleanEn),
     });
     if (exists) {
       throw new BadRequestException('SubCategory already exists');
@@ -38,7 +39,6 @@ export class CreateSubCategoryUseCase {
     const created = await this.subCategoryRepository.create({
       ...dto,
       nameEn: cleanEn,
-      name: cleanEn,
       nameAr: dto.nameAr?.trim(),
       slug,
       category: categoryId as any,

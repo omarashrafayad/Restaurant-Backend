@@ -8,12 +8,12 @@ import { exactRegex } from '../../common/utils/regex.util.js';
 
 @Injectable()
 export class CreateDeliveryZoneUseCase {
-  constructor(private readonly zoneRepository: DeliveryZoneRepository) {}
+  constructor(private readonly zoneRepository: DeliveryZoneRepository) { }
 
   async execute(dto: CreateDeliveryZoneDto): Promise<DeliveryZoneResponseDto> {
     const cleanEn = dto.nameEn.trim();
     const existing = await this.zoneRepository.findOne({
-      $or: [{ nameEn: exactRegex(cleanEn) }, { name: exactRegex(cleanEn) }],
+      nameEn: exactRegex(cleanEn),
     });
 
     if (existing) {
@@ -22,7 +22,6 @@ export class CreateDeliveryZoneUseCase {
 
     const created = await this.zoneRepository.create({
       nameEn: cleanEn,
-      name: cleanEn,
       nameAr: dto.nameAr?.trim(),
       deliveryFee: dto.deliveryFee,
       estimatedDeliveryMinutes: dto.estimatedDeliveryMinutes || 40,
