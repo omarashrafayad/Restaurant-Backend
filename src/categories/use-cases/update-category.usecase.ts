@@ -8,7 +8,7 @@ import slugify from 'slugify';
 
 @Injectable()
 export class UpdateCategoryUseCase {
-  constructor(private readonly categoryRepository: CategoryRepository) { }
+  constructor(private readonly categoryRepository: CategoryRepository) {}
 
   async execute(id: string, dto: UpdateCategoryDto): Promise<CategoryResponseDto> {
     const updateData: any = { ...dto };

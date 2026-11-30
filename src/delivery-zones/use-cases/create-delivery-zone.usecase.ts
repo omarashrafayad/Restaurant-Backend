@@ -8,7 +8,7 @@ import { exactRegex } from '../../common/utils/regex.util.js';
 
 @Injectable()
 export class CreateDeliveryZoneUseCase {
-  constructor(private readonly zoneRepository: DeliveryZoneRepository) { }
+  constructor(private readonly zoneRepository: DeliveryZoneRepository) {}
 
   async execute(dto: CreateDeliveryZoneDto): Promise<DeliveryZoneResponseDto> {
     const cleanEn = dto.nameEn.trim();

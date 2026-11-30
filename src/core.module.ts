@@ -58,7 +58,7 @@ import { LoggerInterceptor } from './common/interceptors/logger.interceptor.js';
 export class CoreModule implements OnApplicationBootstrap {
   private readonly logger = new Logger(CoreModule.name);
 
-  constructor(@InjectConnection() private readonly connection: Connection) { }
+  constructor(@InjectConnection() private readonly connection: Connection) {}
 
   /**
    * Backfills legacy `name`/`title` fields into `*En` and drops stale unique/text

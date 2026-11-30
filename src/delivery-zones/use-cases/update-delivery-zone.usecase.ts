@@ -7,7 +7,7 @@ import { plainToInstance } from 'class-transformer';
 
 @Injectable()
 export class UpdateDeliveryZoneUseCase {
-  constructor(private readonly zoneRepository: DeliveryZoneRepository) { }
+  constructor(private readonly zoneRepository: DeliveryZoneRepository) {}
 
   async execute(id: string, dto: UpdateDeliveryZoneDto): Promise<DeliveryZoneResponseDto> {
     const patch: any = { ...dto };

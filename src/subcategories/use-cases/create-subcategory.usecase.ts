@@ -14,7 +14,7 @@ export class CreateSubCategoryUseCase {
   constructor(
     private readonly subCategoryRepository: SubCategoryRepository,
     private readonly categoryRepository: CategoryRepository,
-  ) { }
+  ) {}
 
   async execute(dto: CreateSubCategoryDto, categoryIdFromParam?: string): Promise<SubCategoryResponseDto> {
     const categoryId = dto.category || categoryIdFromParam;

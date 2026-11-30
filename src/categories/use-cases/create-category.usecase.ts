@@ -9,7 +9,7 @@ import { exactRegex } from '../../common/utils/regex.util.js';
 
 @Injectable()
 export class CreateCategoryUseCase {
-  constructor(private readonly categoryRepository: CategoryRepository) { }
+  constructor(private readonly categoryRepository: CategoryRepository) {}
 
   async execute(dto: CreateCategoryDto): Promise<CategoryResponseDto> {
     const cleanEn = dto.nameEn.trim();

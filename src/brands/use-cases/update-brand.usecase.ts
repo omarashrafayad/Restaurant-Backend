@@ -8,7 +8,7 @@ import slugify from 'slugify';
 
 @Injectable()
 export class UpdateBrandUseCase {
-  constructor(private readonly brandRepository: BrandRepository) { }
+  constructor(private readonly brandRepository: BrandRepository) {}
 
   async execute(id: string, dto: UpdateBrandDto): Promise<BrandResponseDto> {
     const updateData: any = { ...dto };

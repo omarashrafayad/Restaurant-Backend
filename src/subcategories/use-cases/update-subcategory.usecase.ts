@@ -12,7 +12,7 @@ export class UpdateSubCategoryUseCase {
   constructor(
     private readonly subCategoryRepository: SubCategoryRepository,
     private readonly categoryRepository: CategoryRepository,
-  ) { }
+  ) {}
 
   async execute(id: string, dto: UpdateSubCategoryDto): Promise<SubCategoryResponseDto> {
     if (dto.category) {
