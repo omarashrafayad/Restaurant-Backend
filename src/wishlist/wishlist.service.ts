@@ -51,7 +51,7 @@ export class WishlistService {
       .findById(userId)
       .populate({
         path: 'wishlist',
-        select: '_id title titleEn titleAr name nameEn nameAr price priceAfterDiscount imageCover quantity ratingsAverage',
+        select: '_id title titleEn titleAr descriptionEn descriptionAr name nameEn nameAr price priceAfterDiscount imageCover quantity ratingsAverage',
       });
 
     if (!user) {
