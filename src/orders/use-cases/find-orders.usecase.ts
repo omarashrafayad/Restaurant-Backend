@@ -17,6 +17,7 @@ export interface Viewer {
 }
 
 const isStaff = (viewer: Viewer) => viewer.role === Roles.ADMIN || viewer.role === Roles.MANAGER;
+const DELIVERY_POPULATE = { path: 'delivery', select: '_id name phone' };
 
 @Injectable()
 export class FindOrdersUseCase {
@@ -40,7 +41,11 @@ export class FindOrdersUseCase {
 
   async list(viewer: Viewer, query: QueryOrdersDto) {
     const filter: Record<string, any> = {};
-    if (!isStaff(viewer)) filter.user = new Types.ObjectId(viewer.userId);
+    if (viewer.role === Roles.DELIVERY) {
+      filter.delivery = new Types.ObjectId(viewer.userId);
+    } else if (!isStaff(viewer)) {
+      filter.user = new Types.ObjectId(viewer.userId);
+    }
 
     if (query.status) {
       const statuses = query.status.split(',').map((s) => s.trim()).filter((s) => ORDER_STATUSES.includes(s as OrderStatus));
@@ -69,6 +74,7 @@ export class FindOrdersUseCase {
       page: query.page,
       limit: query.limit ?? 20,
       sort: query.sort,
+      populate: DELIVERY_POPULATE,
     });
 
     const { allowCustomerCancelWhilePending } = await this.settingsService.get();
@@ -76,10 +82,26 @@ export class FindOrdersUseCase {
     return result as PaginatedResult<any>;
   }
 
+  /** Orders assigned to a specific delivery user. */
+  async listForDelivery(deliveryUserId: string, query: QueryOrdersDto) {
+    return this.list({ userId: deliveryUserId, role: Roles.DELIVERY }, query);
+  }
+
   async findOne(orderId: string, viewer: Viewer) {
-    const order = await this.orderRepository.model.findById(orderId).select('-__v').lean();
-    // Customers get 404 (not 403) for other people's orders: no id probing.
-    if (!order || (!isStaff(viewer) && order.user.toString() !== viewer.userId)) {
+    const order = await this.orderRepository.model
+      .findById(orderId)
+      .populate(DELIVERY_POPULATE)
+      .select('-__v')
+      .lean();
+    const deliveryId = (order?.delivery as any)?._id?.toString() ?? order?.delivery?.toString();
+    const canView =
+      !!order &&
+      (isStaff(viewer) ||
+        (viewer.role === Roles.DELIVERY
+          ? deliveryId === viewer.userId
+          : order.user.toString() === viewer.userId));
+    // Non-staff get 404 (not 403) for orders they don't own/deliver: no id probing.
+    if (!canView) {
       throw new NotFoundException(`No order found with id: ${orderId}`);
     }
 
@@ -98,6 +120,7 @@ export class FindOrdersUseCase {
     const [orders, settings, restaurant] = await Promise.all([
       this.orderRepository.model
         .find({ user: new Types.ObjectId(userId), status: { $in: ACTIVE_STATUSES } })
+        .populate(DELIVERY_POPULATE)
         .sort('-createdAt')
         .select('-__v')
         .lean(),

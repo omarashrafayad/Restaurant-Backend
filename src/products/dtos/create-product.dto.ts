@@ -112,21 +112,9 @@ export class CreateProductDto {
   images?: string[];
 
   @ApiProperty({ example: '60d0fe4f5311236168a109ca', description: 'Category ID' })
-  @IsNotEmpty({ message: 'Product must belong to category' })
+  @IsOptional()
   @IsMongoId({ message: 'Invalid category ID' })
-  category: string;
-
-  @ApiPropertyOptional({ example: ['60d0fe4f5311236168a109cb'], description: 'Subcategory IDs' })
-  @IsOptional()
-  @Transform(toArray)
-  @IsArray()
-  @IsMongoId({ each: true })
-  subcategories?: string[];
-
-  @ApiPropertyOptional({ example: '60d0fe4f5311236168a109cc', description: 'Brand ID' })
-  @IsOptional()
-  @IsMongoId({ message: 'Invalid brand ID' })
-  brand?: string;
+  category?: string;
 
   @ApiPropertyOptional({ example: false })
   @IsOptional()

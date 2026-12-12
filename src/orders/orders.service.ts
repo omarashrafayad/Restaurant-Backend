@@ -9,7 +9,7 @@ import { QueryOrdersDto } from './dtos/query-orders.dto.js';
 import { AddOrderReviewDto } from './dtos/order-actions.dto.js';
 import { OrderStatus } from './order-status.js';
 import { OrderRepository } from './repository/order.repository.js';
-import { NotFoundException } from '../common/error-handling/custom-excepction/not-found.exception.js';
+import { Roles } from '../common/constants/roles.constant.js';
 
 @Injectable()
 export class OrdersService {
@@ -43,9 +43,24 @@ export class OrdersService {
     return this.finder.active(userId);
   }
 
-  async transition(id: string, to: OrderStatus, actor: TransitionActor, opts?: { reason?: string; estimatedDeliveryMinutes?: number }) {
+  findDeliveryOrders(deliveryUserId: string, query: QueryOrdersDto) {
+    return this.finder.listForDelivery(deliveryUserId, query);
+  }
+
+  async transition(
+    id: string,
+    to: OrderStatus,
+    actor: TransitionActor,
+    opts?: { reason?: string; estimatedDeliveryMinutes?: number; deliveryId?: string },
+  ) {
     const order = await this.lifecycle.transition(id, to, actor, opts);
-    return this.finder.findOne(order._id.toString(), { userId: actor.userId, role: actor.type === 'restaurant' ? 'admin' : 'user' });
+    const viewerRole =
+      actor.type === 'restaurant'
+        ? Roles.ADMIN
+        : actor.type === 'delivery'
+          ? Roles.DELIVERY
+          : Roles.USER;
+    return this.finder.findOne(order._id.toString(), { userId: actor.userId, role: viewerRole });
   }
 
   markPaid(id: string) {

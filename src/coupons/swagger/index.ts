@@ -8,8 +8,9 @@ import { ApiPaginatedResponse, ApiItemResponse } from '../../common/swagger/api-
 export function CreateCouponSwagger() {
   return applyDecorators(
     ApiOperation({
-      summary: 'Create a new coupon (Supports Arabic & English descriptions)',
-      description: 'Creates a discount coupon with code, expiry, discount %, and bilingual description.',
+      summary: 'Create a new coupon (Supports percentage or fixed discount; once per user)',
+      description:
+        'Creates a discount coupon with code, expiry, discountType ("percentage" 1-100 or "fixed" EGP amount), discount value, and bilingual description. Each user can redeem a coupon only once.',
     }),
     ApiBody({ type: CreateCouponDto }),
     ApiItemResponse(CouponResponseDto, 201, 'Coupon created successfully'),
@@ -39,8 +40,8 @@ export function FindCouponByIdSwagger() {
 export function UpdateCouponSwagger() {
   return applyDecorators(
     ApiOperation({
-      summary: 'Update coupon by id (Supports Arabic & English descriptions)',
-      description: 'Update discount code, expiry, discount %, or bilingual description.',
+      summary: 'Update coupon by id (Supports percentage or fixed discount)',
+      description: 'Update discount code, expiry, discountType ("percentage" or "fixed"), discount value, or bilingual description.',
     }),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiBody({ type: UpdateCouponDto }),

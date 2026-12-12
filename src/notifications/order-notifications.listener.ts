@@ -20,6 +20,7 @@ function orderSummary(order: any) {
     _id: order._id.toString(),
     orderNumber: order.orderNumber,
     status: order.status,
+    delivery: order.delivery,
     totalOrderPrice: order.totalOrderPrice,
     estimatedDeliveryTime: order.estimatedDeliveryTime,
     remainingMinutes: remainingMinutes(order),
@@ -93,6 +94,10 @@ export class OrderNotificationsListener {
       const summary = orderSummary(event.order);
       const userId = event.order.user.toString();
       this.realtime.toUser(userId, SocketEvents.ORDER_UPDATED, summary);
+      const deliveryId = event.order.delivery?._id?.toString() ?? event.order.delivery?.toString();
+      if (deliveryId) {
+        this.realtime.toUser(deliveryId, SocketEvents.ORDER_UPDATED, summary);
+      }
       this.realtime.toStaff(SocketEvents.ORDER_UPDATED, { ...summary, previousStatus: event.previousStatus, actor: event.actor });
       await this.emitPendingCount();
 

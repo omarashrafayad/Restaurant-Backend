@@ -43,16 +43,6 @@ export class QueryProductsDto {
   @IsMongoId()
   category?: string;
 
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsMongoId()
-  subcategory?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsMongoId()
-  brand?: string;
-
   @ApiPropertyOptional({ example: 50 })
   @IsOptional()
   @Type(() => Number)

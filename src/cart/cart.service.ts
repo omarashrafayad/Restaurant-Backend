@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { CartRepository } from './repository/cart.repository.js';
 import { ProductRepository } from '../products/repository/product.repository.js';
 import { CouponRepository } from '../coupons/repository/coupon.repository.js';
+import { CouponDiscountType } from '../coupons/schema/coupon.schema.js';
 import { PricingService } from '../pricing/pricing.service.js';
 import { AddToCartDto } from './dtos/add-to-cart.dto.js';
 import { UpdateCartQuantityDto } from './dtos/update-cart-quantity.dto.js';
@@ -35,6 +36,8 @@ export interface PricedCart {
   user: string;
   cartItems: PricedCartLine[];
   couponCode?: string;
+  couponDiscountType?: CouponDiscountType;
+  couponDiscountValue?: number;
   couponDiscountPercentage?: number;
   couponError?: string;
   /** Sum of available lines (after item promotions, before coupon). */
@@ -123,6 +126,8 @@ export class CartService {
     );
 
     let couponDiscount = 0;
+    let couponDiscountType: CouponDiscountType | undefined;
+    let couponDiscountValue: number | undefined;
     let couponDiscountPercentage: number | undefined;
     let couponError: string | undefined;
     if (cart.couponCode) {
@@ -130,12 +135,21 @@ export class CartService {
         name: cart.couponCode,
         expire: { $gt: new Date() },
       });
-      if (coupon) {
-        couponDiscountPercentage = coupon.discount;
-        couponDiscount = roundMoney((subtotal * coupon.discount) / 100);
-      } else {
+      if (!coupon) {
         couponError = 'Coupon is invalid or expired and was removed';
         cart.couponCode = undefined;
+      } else if (coupon.usedBy?.some((id: any) => id.toString() === cart.user.toString())) {
+        couponError = 'You have already used this coupon';
+        cart.couponCode = undefined;
+      } else {
+        couponDiscountType = coupon.discountType ?? CouponDiscountType.PERCENTAGE;
+        couponDiscountValue = coupon.discount;
+        if (couponDiscountType === CouponDiscountType.FIXED) {
+          couponDiscount = roundMoney(Math.min(coupon.discount, subtotal));
+        } else {
+          couponDiscountPercentage = coupon.discount;
+          couponDiscount = roundMoney((subtotal * coupon.discount) / 100);
+        }
       }
     }
 
@@ -149,6 +163,8 @@ export class CartService {
       user: cart.user.toString(),
       cartItems: lines,
       couponCode: cart.couponCode,
+      couponDiscountType,
+      couponDiscountValue,
       couponDiscountPercentage,
       couponError,
       subtotal,
@@ -247,6 +263,9 @@ export class CartService {
     const code = couponName.toUpperCase().trim();
     const coupon = await this.couponRepository.findOne({ name: code, expire: { $gt: new Date() } });
     if (!coupon) throw new BadRequestException('Coupon is invalid or expired');
+    if (coupon.usedBy?.some((id: any) => id.toString() === userId)) {
+      throw new BadRequestException('You have already used this coupon');
+    }
 
     const cart = await this.getOrCreate(userId);
     if (!cart.cartItems.length) throw new BadRequestException('Your cart is empty');

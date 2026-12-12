@@ -14,7 +14,7 @@ export interface OrderStatusChangedEvent {
   order: any;
   previousStatus: OrderStatus;
   status: OrderStatus;
-  actor: 'customer' | 'restaurant' | 'system';
+  actor: 'customer' | 'restaurant' | 'delivery' | 'system';
   reason?: string;
 }
 

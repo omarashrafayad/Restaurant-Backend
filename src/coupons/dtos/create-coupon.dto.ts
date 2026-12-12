@@ -1,6 +1,7 @@
-import { IsDateString, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { CouponDiscountType } from '../schema/coupon.schema.js';
 
 export class CreateCouponDto {
   @ApiProperty({ example: 'DISCOUNT20', description: 'Coupon promo code' })
@@ -23,11 +24,23 @@ export class CreateCouponDto {
   @IsDateString({}, { message: 'Invalid expire date format' })
   expire: string;
 
-  @ApiProperty({ example: 20, description: 'Discount percentage (1 - 100)' })
+  @ApiPropertyOptional({
+    enum: CouponDiscountType,
+    default: CouponDiscountType.PERCENTAGE,
+    example: CouponDiscountType.PERCENTAGE,
+    description: 'Discount type: "percentage" (1-100%) or "fixed" (fixed amount in EGP)',
+  })
+  @IsOptional()
+  @IsEnum(CouponDiscountType, { message: 'discountType must be either percentage or fixed' })
+  discountType?: CouponDiscountType;
+
+  @ApiProperty({
+    example: 20,
+    description: 'Discount value: 1 - 100 when discountType is "percentage", or fixed amount (>= 1) when "fixed"',
+  })
   @IsNotEmpty({ message: 'Coupon discount value required' })
   @Type(() => Number)
   @IsNumber()
   @Min(1)
-  @Max(100)
   discount: number;
 }

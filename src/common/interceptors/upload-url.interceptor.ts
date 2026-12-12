@@ -21,18 +21,10 @@ function toUrl(key: string, value: unknown, parentKey?: string, node?: any): unk
     return `${baseUrl()}/uploads/${value.replace(/^\/+/, '')}`;
   }
 
-  // 2. Bare filename (e.g. "category-xxx.jpeg", "brands-xxx.jpeg", "category.png", "apple.png")
+  // 2. Bare filename (e.g. "category-xxx.jpeg", "category.png")
   let folder = LEGACY_FOLDERS[key];
   if (!folder && key === 'image') {
-    if (
-      parentKey === 'brand' ||
-      value.toLowerCase().includes('brand') ||
-      value.toLowerCase().includes('apple')
-    ) {
-      folder = 'brands';
-    } else {
-      folder = 'categories';
-    }
+    folder = 'categories';
   }
 
   return folder ? `${baseUrl()}/uploads/${folder}/${value}` : `${baseUrl()}/uploads/${value}`;

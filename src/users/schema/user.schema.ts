@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, SchemaTypes, Types } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { BCRYPT_ROUNDS } from '../../common/constants/auth.constant.js';
+import { Roles } from '../../common/constants/roles.constant.js';
 
 export type UserDocument = HydratedDocument<User>;
 
@@ -106,8 +107,8 @@ export class User {
 
   @Prop({
     type: String,
-    enum: ['user', 'manager', 'admin'],
-    default: 'user',
+    enum: Object.values(Roles),
+    default: Roles.USER,
   })
   role: string;
 

@@ -2,8 +2,6 @@ export enum APi_TAGS {
   AUTH = 'Auth',
   USERS = 'Users',
   CATEGORIES = 'Categories',
-  SUBCATEGORIES = 'SubCategories',
-  BRANDS = 'Brands',
   PRODUCTS = 'Products',
   HOME = 'Home',
   REVIEWS = 'Reviews',

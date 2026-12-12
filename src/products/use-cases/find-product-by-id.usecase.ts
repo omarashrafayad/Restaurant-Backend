@@ -15,11 +15,7 @@ export class FindProductByIdUseCase {
   async execute(id: string): Promise<ProductResponseDto> {
     const product = await this.productRepository.findById(id, {
       lean: true,
-      populate: [
-        { path: 'category', select: 'nameEn nameAr image _id' },
-        { path: 'brand', select: 'nameEn nameAr image _id' },
-        { path: 'subcategories', select: 'nameEn nameAr _id' },
-      ],
+      populate: [{ path: 'category', select: 'nameEn nameAr image _id' }],
     });
 
     if (!product) {

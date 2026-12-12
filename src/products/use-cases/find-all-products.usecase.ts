@@ -22,8 +22,6 @@ export class FindAllProductsUseCase {
       filter.isAvailable = isStaff ? query.available : true;
     }
     if (query.category) filter.category = query.category;
-    if (query.subcategory) filter.subcategories = query.subcategory;
-    if (query.brand) filter.brand = query.brand;
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
       filter.price = {
         ...(query.minPrice !== undefined && { $gte: query.minPrice }),
@@ -47,11 +45,7 @@ export class FindAllProductsUseCase {
       limit: query.limit,
       ignoreLimit: query.ignoreLimit,
       sort: query.sort,
-      populate: [
-        { path: 'category', select: 'nameEn nameAr image _id' },
-        { path: 'brand', select: 'nameEn nameAr image _id' },
-        { path: 'subcategories', select: 'nameEn nameAr _id' },
-      ],
+      populate: [{ path: 'category', select: 'nameEn nameAr image _id' }],
     });
 
     const priced = await this.pricing.decorateProducts(result.data as any[]);

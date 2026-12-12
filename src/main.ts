@@ -24,7 +24,7 @@ async function bootstrap() {
   swaggerConfig.setup(app);
 
   const port = app.get(ConfigService<Environment, true>).get('port', { infer: true });
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
   Logger.log(`Server started on port: ${port}`, 'Bootstrap');
   Logger.log(`Swagger docs: http://localhost:${port}/api/docs`, 'Bootstrap');
 }

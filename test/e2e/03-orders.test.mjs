@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { api, setupApp, signup, staff, createZone, createCategory, createProduct, readyCustomer } from './helpers.mjs';
+import { api, setupApp, signup, staff, createZone, createCategory, createProduct, readyCustomer, uniq } from './helpers.mjs';
 
 let admin;
 setupApp(async () => {
@@ -105,7 +105,9 @@ describe('M3 - order lifecycle', () => {
     assert.equal(search.body.data.length, 1);
   });
 
-  it('accept -> preparing -> on the way -> delivered with countdown and timeline', async () => {
+  it('accept -> preparing -> on the way (with delivery) -> delivered with countdown and timeline', async () => {
+    const driver = await staff('delivery');
+    const otherDriver = await staff('delivery');
     const { customer, order } = await placeOrder();
     let res = await api('PATCH', `/order/${order._id}/accept`, { estimatedDeliveryMinutes: 30 }, admin.token);
     assert.equal(res.status, 200);
@@ -116,18 +118,67 @@ describe('M3 - order lifecycle', () => {
     assert.equal((await api('PATCH', `/order/${order._id}/reject`, { reason: 'x' }, admin.token)).status, 400, 'cannot reject after accept');
     assert.equal((await api('PATCH', `/order/${order._id}/cancel`, {}, customer.token)).status, 400, 'customer cannot cancel after accept');
 
-    for (const status of ['preparing', 'on_the_way', 'delivered']) {
-      res = await api('PATCH', `/order/${order._id}/status`, { status }, admin.token);
-      assert.equal(res.status, 200, `${status}: ${JSON.stringify(res.body)}`);
-    }
+    // preparing
+    res = await api('PATCH', `/order/${order._id}/status`, { status: 'preparing' }, admin.token);
+    assert.equal(res.status, 200);
+
+    // on_the_way requires a valid delivery user ID
+    assert.equal((await api('PATCH', `/order/${order._id}/status`, { status: 'on_the_way' }, admin.token)).status, 400);
+    assert.equal((await api('PATCH', `/order/${order._id}/status`, { status: 'on_the_way', deliveryId: customer.user._id }, admin.token)).status, 400);
+
+    res = await api('PATCH', `/order/${order._id}/status`, { status: 'on_the_way', deliveryId: driver.user._id }, admin.token);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+    assert.equal(res.body.data.delivery.name, driver.user.name);
+
+    // Delivery driver sees only their assigned orders via token
+    const myDeliveryOrders = await api('GET', '/order/delivery', null, driver.token);
+    assert.equal(myDeliveryOrders.status, 200);
+    assert.ok(myDeliveryOrders.body.data.some((o) => o._id === order._id && o.delivery.name === driver.user.name));
+    const otherDeliveryOrders = await api('GET', '/order/delivery', null, otherDriver.token);
+    assert.equal(otherDeliveryOrders.body.data.length, 0);
+
+    // Delivery driver cannot call non-deliver steps or deliver another driver's order
+    assert.equal((await api('PATCH', `/order/${order._id}/status`, { status: 'delivered' }, driver.token)).status, 403);
+    assert.equal((await api('PATCH', `/order/${order._id}/deliver`, null, otherDriver.token)).status, 403);
+
+    // Assigned delivery driver marks order delivered
+    res = await api('PATCH', `/order/${order._id}/deliver`, null, driver.token);
+    assert.equal(res.status, 200, JSON.stringify(res.body));
+
     const final = res.body.data;
     assert.equal(final.status, 'delivered');
     assert.equal(final.isPaid, true, 'cash collected on delivery');
     assert.equal(final.remainingMinutes, 0);
     assert.deepEqual(final.statusHistory.map((h) => h.status), ['pending', 'accepted', 'preparing', 'on_the_way', 'delivered']);
-    assert.equal(final.canReview, false, 'staff view');
+    assert.equal(final.canReview, false, 'delivery view');
     const mine = await api('GET', `/order/${order._id}`, null, customer.token);
     assert.equal(mine.body.data.canReview, true);
+  });
+
+  it('a coupon can only be used once per user', async () => {
+    const code = uniq('ONCE').toUpperCase();
+    const couponRes = await api(
+      'POST',
+      '/coupon',
+      { name: code, expire: new Date(Date.now() + 86400000).toISOString(), discountType: 'fixed', discount: 25 },
+      admin.token,
+    );
+    assert.equal(couponRes.status, 201);
+
+    const c = await readyCustomer(admin.token, { price: 100 });
+    assert.equal((await api('PATCH', '/cart/applyCoupon', { coupon: code }, c.token)).status, 200);
+    const firstOrder = await api('POST', '/order', {}, c.token);
+    assert.equal(firstOrder.status, 201, JSON.stringify(firstOrder.body));
+    assert.equal(firstOrder.body.data.couponDiscount, 25);
+
+    // Same user cannot apply the same coupon again
+    await api('POST', '/cart', { productId: c.products[0]._id }, c.token);
+    const reuse = await api('PATCH', '/cart/applyCoupon', { coupon: code }, c.token);
+    assert.equal(reuse.status, 400);
+
+    // A different user can still use the coupon once
+    const c2 = await readyCustomer(admin.token, { price: 100 });
+    assert.equal((await api('PATCH', '/cart/applyCoupon', { coupon: code }, c2.token)).status, 200);
   });
 
   it('reject requires a reason and restores tracked stock', async () => {
@@ -172,16 +223,24 @@ describe('M3 - order lifecycle', () => {
     assert.equal(list.body.data.length, 0);
   });
 
-  it('rating with stars + comment only after delivery, once', async () => {
+  it('rating with stars + comment only after delivery, once, and appears in /home reviews', async () => {
+    const driver = await staff('delivery');
     const { order, customer } = await placeOrder();
     assert.equal((await api('POST', `/order/${order._id}/review`, { ratings: 5 }, customer.token)).status, 400);
     await api('PATCH', `/order/${order._id}/accept`, {}, admin.token);
-    await api('PATCH', `/order/${order._id}/status`, { status: 'on_the_way' }, admin.token);
-    await api('PATCH', `/order/${order._id}/deliver`, null, admin.token);
+    await api('PATCH', `/order/${order._id}/status`, { status: 'on_the_way', deliveryId: driver.user._id }, admin.token);
+    await api('PATCH', `/order/${order._id}/deliver`, null, driver.token);
     const res = await api('POST', `/order/${order._id}/review`, { ratings: 4, comment: 'الأكل كان سخن' }, customer.token);
     assert.equal(res.status, 201);
     assert.equal(res.body.data.review.ratings, 4);
     assert.equal((await api('POST', `/order/${order._id}/review`, { ratings: 1 }, customer.token)).status, 400);
+
+    const home = await api('GET', '/home');
+    assert.equal(home.status, 200);
+    assert.equal(home.body.data.topRated, undefined);
+    assert.equal(home.body.data.trendingNow, undefined);
+    assert.ok(Array.isArray(home.body.data.reviews));
+    assert.ok(home.body.data.reviews.some((r) => r.orderId === order._id && r.ratings === 4 && r.comment === 'الأكل كان سخن'));
   });
 
   it('active orders endpoint and reorder', async () => {

@@ -113,8 +113,8 @@ export class StatusChange {
   @Prop({ type: SchemaTypes.ObjectId, ref: 'User' })
   by?: Types.ObjectId;
 
-  @Prop({ type: String, enum: ['customer', 'restaurant', 'system'] })
-  actor?: 'customer' | 'restaurant' | 'system';
+  @Prop({ type: String, enum: ['customer', 'restaurant', 'delivery', 'system'] })
+  actor?: 'customer' | 'restaurant' | 'delivery' | 'system';
 
   @Prop({ trim: true })
   note?: string;
@@ -135,6 +135,10 @@ export class Order {
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'User', required: [true, 'Order must belong to a user'], index: true })
   user: Types.ObjectId;
+
+  /** Delivery driver assigned when the order goes on the way. */
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'User', index: true })
+  delivery?: Types.ObjectId;
 
   /** Customer contact snapshot for the dashboard. */
   @Prop({ type: OrderCustomerSchema })
@@ -234,6 +238,8 @@ export const OrderSchema = SchemaFactory.createForClass(Order);
 OrderSchema.index({ createdAt: -1 });
 OrderSchema.index({ status: 1, createdAt: -1 });
 OrderSchema.index({ user: 1, createdAt: -1 });
+OrderSchema.index({ delivery: 1, createdAt: -1 });
+OrderSchema.index({ 'review.createdAt': -1 }, { sparse: true });
 
 /** Minutes left until the estimated delivery time (null when not applicable). */
 export function remainingMinutes(order: Pick<Order, 'status' | 'estimatedDeliveryTime'>, now = Date.now()) {

@@ -70,14 +70,6 @@ export class ProductResponseDto {
   @Expose()
   category: any;
 
-  @ApiProperty({ example: [] })
-  @Expose()
-  subcategories: any[];
-
-  @ApiPropertyOptional({ example: { _id: '60d0fe4f5311236168a109cc', nameEn: 'Angus', nameAr: 'أنجوس' } })
-  @Expose()
-  brand?: any;
-
   @ApiProperty({ example: 4.8 })
   @Expose()
   ratingsAverage: number;

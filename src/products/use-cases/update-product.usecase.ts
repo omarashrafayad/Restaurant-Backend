@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ProductRepository } from '../repository/product.repository.js';
 import { CategoryRepository } from '../../categories/repository/category.repository.js';
-import { SubCategoryRepository } from '../../subcategories/repository/subcategory.repository.js';
 import { UpdateProductDto } from '../dtos/update-product.dto.js';
 import { ProductResponseDto } from '../dtos/product-response.dto.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
@@ -14,7 +13,6 @@ export class UpdateProductUseCase {
   constructor(
     private readonly productRepository: ProductRepository,
     private readonly categoryRepository: CategoryRepository,
-    private readonly subCategoryRepository: SubCategoryRepository,
   ) {}
 
   async execute(id: string, dto: UpdateProductDto): Promise<ProductResponseDto> {
@@ -23,30 +21,10 @@ export class UpdateProductUseCase {
       throw new NotFoundException(`No product found for id: ${id}`);
     }
 
-    const categoryId = dto.category || (existing as any).category?._id || (existing as any).category;
-
     if (dto.category) {
       const categoryDoc = await this.categoryRepository.findById(dto.category);
       if (!categoryDoc) {
         throw new NotFoundException('No category for this id');
-      }
-    }
-
-    if (dto.subcategories && dto.subcategories.length > 0) {
-      const subcats = await this.subCategoryRepository.find({
-        _id: { $in: dto.subcategories },
-      });
-
-      if (subcats.length !== dto.subcategories.length) {
-        throw new BadRequestException('Invalid subcategories ids');
-      }
-
-      const invalid = subcats.some(
-        (sub: any) => sub.category.toString() !== categoryId.toString(),
-      );
-
-      if (invalid) {
-        throw new BadRequestException('Some subcategories do not belong to this category');
       }
     }
 
@@ -82,11 +60,7 @@ export class UpdateProductUseCase {
     }
 
     const updated = await this.productRepository.findByIdAndUpdate(id, updateData, {
-      populate: [
-        { path: 'category', select: 'nameEn nameAr image _id' },
-        { path: 'brand', select: 'nameEn nameAr image _id' },
-        { path: 'subcategories', select: 'nameEn nameAr _id' },
-      ],
+      populate: [{ path: 'category', select: 'nameEn nameAr image _id' }],
     });
 
     const obj = (updated as any).toObject ? (updated as any).toObject() : updated;

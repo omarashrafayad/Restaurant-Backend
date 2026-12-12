@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsMongoId, IsNotEmpty, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { OrderStatus } from '../order-status.js';
@@ -32,6 +32,15 @@ export class UpdateOrderStatusDto {
   @ApiProperty({ enum: STAFF_STATUSES, example: OrderStatus.PREPARING })
   @IsIn(STAFF_STATUSES as unknown as string[])
   status: (typeof STAFF_STATUSES)[number];
+
+  @ApiPropertyOptional({
+    example: '60d0fe4f5311236168a109ca',
+    description: 'Delivery user ID (required when changing status to on_the_way)',
+  })
+  @ValidateIf((o) => o.status === OrderStatus.ON_THE_WAY || o.deliveryId !== undefined)
+  @IsNotEmpty({ message: 'deliveryId is required when status is on_the_way' })
+  @IsMongoId({ message: 'Invalid delivery user ID' })
+  deliveryId?: string;
 
   @ApiPropertyOptional({ example: 'Customer did not answer the phone', description: 'Status change reason in English' })
   @IsOptional()

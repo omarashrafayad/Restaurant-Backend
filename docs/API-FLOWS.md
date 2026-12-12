@@ -8,7 +8,7 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Step | Request |
 |---|---|
 | Start-up: restaurant info, phone numbers, open/closed | `GET /settings` |
-| Home screen | `GET /home`: `restaurant`, `offers`, `categories`, `bestSellers`, `newArrivals`, `topRated` |
+| Home screen | `GET /home`: `restaurant`, `offers`, `categories`, `bestSellers`, `newArrivals`, `reviews` (from `/order/:id/review`) |
 | Area picker (signup / address form) | `GET /delivery-zones/active`: name, fee, minimum order, ETA |
 | Sign up (phone required, optional first address) | `POST /auth/signup` `{ name, email, password, phone, address?: { zone, details, building?, floor?, apartment?, landmark?, coordinates?: {lat,lng}, locationUrl? } }` |
 | Menu | `GET /products?category=&keyword=&page=&limit=`. Each item has `price`, `finalPrice`, `activePromotion` |
@@ -33,7 +33,7 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Search an order | `GET /order?keyword=1024` (order number, phone or name) · `GET /order?date=2026-11-16&status=delivered` |
 | Accept with ETA | `PATCH /order/:id/accept { estimatedDeliveryMinutes? }` |
 | Reject with reason | `PATCH /order/:id/reject { reason }`. Ready-made reasons are in `GET /settings/admin` → `rejectionReasons` |
-| Move forward | `PATCH /order/:id/status { status: "preparing" | "on_the_way" | "delivered" | "cancelled", reason? }` |
+| Move forward | `PATCH /order/:id/status { status: "preparing" | "on_the_way" | "delivered" | "cancelled", deliveryId?, reason? }` (`deliveryId` required for `on_the_way`) |
 | Pause / resume orders | `PATCH /settings/accepting-orders { acceptingOrders, pausedMessage? }` |
 | Restaurant profile, phones, hours, tax | `PATCH /settings` (admin) |
 | Delivery areas and fees | `POST/PATCH/DELETE /delivery-zones` `{ name, nameAr, deliveryFee, minOrderAmount, estimatedDeliveryMinutes, isActive }` |
@@ -44,6 +44,13 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Period report | `GET /reports/range?from=&to=` (per-day series) · `GET /reports/summary` |
 | Ratings follow-up | `GET /reports/reviews?maxRating=2` |
 | Announcement to all customers | `POST /notifications/broadcast { title, body }` |
+
+## Delivery app (role: `delivery`)
+
+| Task | Request |
+|---|---|
+| Assigned orders | `GET /order/delivery` (supports `status`, `scope`, `date`, `page`, `limit`, `sort`) |
+| Mark order delivered (only allowed step) | `PATCH /order/:id/deliver` |
 
 ### Order statuses
 

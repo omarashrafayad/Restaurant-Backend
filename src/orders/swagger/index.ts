@@ -19,8 +19,21 @@ export function CreateOrderSwagger() {
 
 export function FindAllOrdersSwagger() {
   return applyDecorators(
-    ApiOperation({ summary: 'Orders list: customers see their own, staff see all (filters: status, scope, date, keyword)' }),
-    ApiResponse({ status: 200, description: 'Paginated orders returned' }),
+    ApiOperation({
+      summary: 'Orders list: customers see their own, delivery see assigned orders, staff see all (filters: status, scope, date, keyword)',
+    }),
+    ApiResponse({ status: 200, description: 'Paginated orders returned (includes assigned delivery name when on_the_way/delivered)' }),
+  );
+}
+
+export function FindDeliveryOrdersSwagger() {
+  return applyDecorators(
+    ApiOperation({
+      summary: 'Delivery driver orders list (authenticated by token)',
+      description: 'Returns paginated orders assigned to the logged-in delivery user. Supports status, scope (active/history), date, page, limit, and sort filters.',
+    }),
+    ApiResponse({ status: 200, description: 'Paginated orders assigned to the delivery user' }),
+    ApiResponse({ status: 403, description: 'Only users with delivery role can access this endpoint' }),
   );
 }
 
@@ -53,10 +66,14 @@ export function RejectOrderSwagger() {
 
 export function UpdateOrderStatusSwagger() {
   return applyDecorators(
-    ApiOperation({ summary: 'Admin/Manager updates order status workflow' }),
+    ApiOperation({
+      summary: 'Admin/Manager updates order status workflow',
+      description: 'When changing status to "on_the_way", deliveryId (a user with role "delivery") is required and the delivery name is returned in the order response.',
+    }),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiBody({ type: UpdateOrderStatusDto }),
-    ApiResponse({ status: 200, description: 'Order status updated' }),
+    ApiResponse({ status: 200, description: 'Order status updated (includes populated delivery info)' }),
+    ApiResponse({ status: 400, description: 'Invalid transition or missing/invalid deliveryId for on_the_way' }),
   );
 }
 
@@ -70,9 +87,13 @@ export function UpdateOrderPaidSwagger() {
 
 export function UpdateOrderDeliveredSwagger() {
   return applyDecorators(
-    ApiOperation({ summary: 'Mark order as delivered' }),
+    ApiOperation({
+      summary: 'Mark order as delivered (Admin, Manager, or assigned Delivery driver)',
+      description: 'Final step in the order workflow. A delivery user can only mark orders assigned to them as delivered when status is on_the_way.',
+    }),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiResponse({ status: 200, description: 'Order marked as delivered' }),
+    ApiResponse({ status: 403, description: 'Delivery user is not assigned to this order' }),
   );
 }
 

@@ -20,6 +20,7 @@ import {
   AddOrderReviewSwagger,
   CreateOrderSwagger,
   FindAllOrdersSwagger,
+  FindDeliveryOrdersSwagger,
   FindOrderByIdSwagger,
   RejectOrderSwagger,
   UpdateOrderDeliveredSwagger,
@@ -60,6 +61,15 @@ export class OrdersController {
   @Get()
   findAll(@CurrentAccount() principal: Principal, @Query() query: QueryOrdersDto) {
     return this.ordersService.findAll(viewer(principal), query);
+  }
+
+  // ---------------- Delivery ----------------
+
+  @FindDeliveryOrdersSwagger()
+  @Authorize(Roles.DELIVERY)
+  @Get('delivery')
+  findDeliveryOrders(@CurrentAccount() principal: Principal, @Query() query: QueryOrdersDto) {
+    return this.ordersService.findDeliveryOrders(principal.user._id, query);
   }
 
   @FindOrderByIdSwagger()
@@ -115,14 +125,19 @@ export class OrdersController {
   updateStatus(@CurrentAccount() principal: Principal, @Param('id') id: string, @Body() body: UpdateOrderStatusDto) {
     return this.ordersService.transition(id, body.status as OrderStatus, restaurant(principal), {
       reason: body.reason,
+      deliveryId: body.deliveryId,
     });
   }
 
   @UpdateOrderDeliveredSwagger()
-  @Authorize(Roles.ADMIN, Roles.MANAGER)
+  @Authorize(Roles.ADMIN, Roles.MANAGER, Roles.DELIVERY)
   @Patch(':id/deliver')
   deliver(@CurrentAccount() principal: Principal, @Param('id') id: string) {
-    return this.ordersService.transition(id, OrderStatus.DELIVERED, restaurant(principal));
+    const actor =
+      principal.role === Roles.DELIVERY
+        ? { userId: principal.user._id, type: 'delivery' as const }
+        : restaurant(principal);
+    return this.ordersService.transition(id, OrderStatus.DELIVERED, actor);
   }
 
   @UpdateOrderPaidSwagger()

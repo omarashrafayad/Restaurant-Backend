@@ -11,13 +11,11 @@ import { FindProductByIdUseCase } from './use-cases/find-product-by-id.usecase.j
 import { UpdateProductUseCase } from './use-cases/update-product.usecase.js';
 import { DeleteProductUseCase } from './use-cases/delete-product.usecase.js';
 import { CategoriesModule } from '../categories/categories.module.js';
-import { SubcategoriesModule } from '../subcategories/subcategories.module.js';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: ModelNames.Products, schema: ProductSchema }]),
     CategoriesModule,
-    SubcategoriesModule,
   ],
   controllers: [ProductsController],
   providers: [

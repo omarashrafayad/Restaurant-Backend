@@ -16,6 +16,7 @@ import { ProductsModule } from '../products/products.module.js';
 import { DeliveryZonesModule } from '../delivery-zones/delivery-zones.module.js';
 import { UsersModule } from '../users/users.module.js';
 import { AddressesModule } from '../addresses/addresses.module.js';
+import { CouponsModule } from '../coupons/coupons.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AddressesModule } from '../addresses/addresses.module.js';
     DeliveryZonesModule,
     UsersModule,
     AddressesModule,
+    CouponsModule,
   ],
   controllers: [OrdersController],
   providers: [

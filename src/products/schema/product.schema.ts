@@ -68,18 +68,6 @@ export class Product {
   })
   category: Types.ObjectId;
 
-  @Prop({
-    type: [{ type: SchemaTypes.ObjectId, ref: 'SubCategory' }],
-    default: [],
-  })
-  subcategories: Types.ObjectId[];
-
-  @Prop({
-    type: SchemaTypes.ObjectId,
-    ref: 'Brand',
-  })
-  brand?: Types.ObjectId;
-
   @Prop({ default: 1, min: [1, 'Rating must be >= 1.0'], max: [5, 'Rating must be <= 5.0'] })
   ratingsAverage: number;
 

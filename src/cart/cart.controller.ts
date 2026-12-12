@@ -44,8 +44,12 @@ export class CartController {
     return this.cartService.clearCart(principal.user._id);
   }
 
-  @ApiOperation({ summary: 'Apply discount coupon to shopping cart' })
+  @ApiOperation({
+    summary: 'Apply discount coupon to shopping cart',
+    description: 'Applies a percentage or fixed-amount coupon. Each coupon can only be used once per user.',
+  })
   @ApiResponse({ status: 200, description: 'Coupon applied successfully' })
+  @ApiResponse({ status: 400, description: 'Coupon is invalid, expired, already used by this user, or cart is empty' })
   @Patch('applyCoupon')
   async applyCoupon(
     @CurrentAccount() principal: Principal,

@@ -16,7 +16,7 @@ export class FindAllCouponsUseCase {
     if (query.keyword) {
       filterQuery.$or = [
         { name: containsRegex(query.keyword) },
-        { description: containsRegex(query.keyword) },
+        { descriptionEn: containsRegex(query.keyword) },
         { descriptionAr: containsRegex(query.keyword) },
       ];
     }
@@ -30,6 +30,9 @@ export class FindAllCouponsUseCase {
       lean: true,
     });
 
-    return plainToInstance(PaginatedResult<CouponResponseDto>, result);
+    result.data = result.data.map((c: any) =>
+      plainToInstance(CouponResponseDto, c, { excludeExtraneousValues: true }),
+    ) as any;
+    return result as unknown as PaginatedResult<CouponResponseDto>;
   }
 }

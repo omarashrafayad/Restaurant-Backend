@@ -9,8 +9,15 @@ import { Public } from '../auth/decorator/public.decorator.js';
 export class HomeController {
   constructor(private readonly homeService: HomeService) {}
 
-  @ApiOperation({ summary: 'Get home page featured sections' })
-  @ApiResponse({ status: 200, description: 'shopByCategory, newCollections, and trendingNow' })
+  @ApiOperation({
+    summary: 'Get home page featured sections and restaurant reviews',
+    description:
+      'Returns restaurant info, active offers, categories, bestSellers, newArrivals, and customer reviews submitted via POST /api/v1/order/{id}/review.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'restaurant, offers, categories, bestSellers, newArrivals, reviews, shopByCategory, and newCollections',
+  })
   @Public()
   @Get()
   async getHomeData() {

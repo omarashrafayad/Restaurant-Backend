@@ -21,8 +21,9 @@ describe('M1 - access control', () => {
 
   it('customers cannot manage the menu structure', async () => {
     const { token } = await signup();
-    assert.equal((await api('POST', '/categories', { name: uniq('C') }, token)).status, 403);
-    assert.equal((await api('POST', '/subcategories', { name: uniq('S'), category: '6650a0000000000000000000' }, token)).status, 403);
+    assert.equal((await api('POST', '/categories', { nameEn: uniq('C') }, token)).status, 403);
+    assert.equal((await api('GET', '/subcategories', null, token)).status, 404);
+    assert.equal((await api('GET', '/brands', null, token)).status, 404);
   });
 
   it('admin user listing never exposes password hashes or reset codes', async () => {
@@ -127,20 +128,39 @@ describe('M1 - cart', () => {
     assert.equal(res.body.data.subtotal, 300);
   });
 
-  it('applies and validates coupons', async () => {
+  it('applies and validates percentage and fixed coupons', async () => {
     const admin = await staff('admin');
     const cat = await createCategory(admin.token);
     const product = await createProduct(admin.token, cat._id, { price: 200 });
     const code = uniq('SAVE').toUpperCase();
-    const c = await api('POST', '/coupon', { name: code, expire: new Date(Date.now() + 86400000).toISOString(), discount: 10 }, admin.token);
+    const c = await api('POST', '/coupon', { name: code, expire: new Date(Date.now() + 86400000).toISOString(), discountType: 'percentage', discount: 10 }, admin.token);
     assert.equal(c.status, 201, JSON.stringify(c.body));
+    assert.equal(c.body.data.discountType, 'percentage');
+
+    // Percentage > 100 is rejected
+    const badPct = await api('POST', '/coupon', { name: uniq('BAD').toUpperCase(), expire: new Date(Date.now() + 86400000).toISOString(), discountType: 'percentage', discount: 120 }, admin.token);
+    assert.equal(badPct.status, 400);
+
+    // Fixed discount > 100 is allowed
+    const fixedCode = uniq('FIX').toUpperCase();
+    const fc = await api('POST', '/coupon', { name: fixedCode, expire: new Date(Date.now() + 86400000).toISOString(), discountType: 'fixed', discount: 50 }, admin.token);
+    assert.equal(fc.status, 201, JSON.stringify(fc.body));
+    assert.equal(fc.body.data.discountType, 'fixed');
+
     const { token } = await signup();
     await api('POST', '/cart', { productId: product._id }, token);
     assert.equal((await api('PATCH', '/cart/applyCoupon', { coupon: 'NOPE' }, token)).status, 400);
-    const res = await api('PATCH', '/cart/applyCoupon', { coupon: code.toLowerCase() }, token);
+
+    let res = await api('PATCH', '/cart/applyCoupon', { coupon: code.toLowerCase() }, token);
     assert.equal(res.status, 200);
     assert.equal(res.body.data.couponDiscount, 20);
     assert.equal(res.body.data.totalPriceAfterDiscount, 180);
+
+    res = await api('PATCH', '/cart/applyCoupon', { coupon: fixedCode }, token);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.couponDiscount, 50);
+    assert.equal(res.body.data.couponDiscountType, 'fixed');
+    assert.equal(res.body.data.totalPriceAfterDiscount, 150);
   });
 
   it('unavailable items cannot be added', async () => {

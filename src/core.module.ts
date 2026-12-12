@@ -81,18 +81,6 @@ export class CoreModule implements OnApplicationBootstrap {
         staleIndexes: ['name_1', 'name_text_nameAr_text'],
       },
       {
-        collection: 'subcategories',
-        from: 'name',
-        to: 'nameEn',
-        staleIndexes: ['name_1', 'name_text_nameAr_text'],
-      },
-      {
-        collection: 'brands',
-        from: 'name',
-        to: 'nameEn',
-        staleIndexes: ['name_1', 'name_text_nameAr_text'],
-      },
-      {
         collection: 'deliveryzones',
         from: 'name',
         to: 'nameEn',

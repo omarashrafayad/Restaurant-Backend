@@ -9,6 +9,7 @@ import { AddressesService } from '../../addresses/addresses.service.js';
 import { UserRepository } from '../../users/repository/user.repository.js';
 import { DeliveryZoneRepository } from '../../delivery-zones/repository/delivery-zone.repository.js';
 import { ProductRepository } from '../../products/repository/product.repository.js';
+import { CouponRepository } from '../../coupons/repository/coupon.repository.js';
 import { OrderRepository } from '../repository/order.repository.js';
 import { CheckoutPreviewDto, CreateOrderDto } from '../dtos/create-order.dto.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
@@ -53,6 +54,7 @@ export class CheckoutUseCase {
     private readonly userRepository: UserRepository,
     private readonly zoneRepository: DeliveryZoneRepository,
     private readonly productRepository: ProductRepository,
+    private readonly couponRepository: CouponRepository,
     private readonly orderRepository: OrderRepository,
     private readonly events: EventEmitter2,
   ) {}
@@ -181,6 +183,22 @@ export class CheckoutUseCase {
       const claimed = await this.cartService.claimCartForOrder(cartDoc._id, cartDoc.updatedAt, session);
       if (!claimed) {
         throw new BadRequestException('Your cart has changed or this order was already placed, please review your cart');
+      }
+
+      // Atomically redeem the coupon once per user inside the same transaction.
+      if (cart.couponCode) {
+        const redeemed = await this.couponRepository.model.findOneAndUpdate(
+          {
+            name: cart.couponCode,
+            expire: { $gt: new Date() },
+            usedBy: { $ne: new Types.ObjectId(userId) },
+          },
+          { $addToSet: { usedBy: new Types.ObjectId(userId) } },
+          { session, returnDocument: 'after' },
+        );
+        if (!redeemed) {
+          throw new BadRequestException('Coupon is invalid, expired, or has already been used by you');
+        }
       }
 
       // Stock: enforce only for items that track it; always count sales.

@@ -5,21 +5,24 @@ import { Types } from 'mongoose';
 import type { ClientSession, Connection } from 'mongoose';
 import { OrderRepository } from '../repository/order.repository.js';
 import { ProductRepository } from '../../products/repository/product.repository.js';
+import { UserRepository } from '../../users/repository/user.repository.js';
 import { SettingsService } from '../../settings/settings.service.js';
 import { NotFoundException } from '../../common/error-handling/custom-excepction/not-found.exception.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
 import { ForbidenException } from '../../common/error-handling/custom-excepction/forbiden.exception.js';
+import { Roles } from '../../common/constants/roles.constant.js';
 import { canTransition, OrderStatus, VOID_STATUSES } from '../order-status.js';
 import { OrderEvents, OrderStatusChangedEvent } from '../order.events.js';
 
 export interface TransitionActor {
   userId: string;
-  type: 'customer' | 'restaurant';
+  type: 'customer' | 'restaurant' | 'delivery';
 }
 
 export interface TransitionOptions {
   reason?: string;
   estimatedDeliveryMinutes?: number;
+  deliveryId?: string;
 }
 
 const TIMESTAMP_FIELD: Partial<Record<OrderStatus, string>> = {
@@ -37,6 +40,7 @@ export class OrderLifecycleUseCase {
     @InjectConnection() private readonly connection: Connection,
     private readonly orderRepository: OrderRepository,
     private readonly productRepository: ProductRepository,
+    private readonly userRepository: UserRepository,
     private readonly settingsService: SettingsService,
     private readonly events: EventEmitter2,
   ) {}
@@ -106,11 +110,41 @@ export class OrderLifecycleUseCase {
       }
     }
 
+    if (actor.type === 'delivery') {
+      if (to !== OrderStatus.DELIVERED) {
+        throw new ForbidenException('Delivery users are only allowed to mark orders as delivered');
+      }
+      if (!order.delivery || order.delivery.toString() !== actor.userId) {
+        throw new ForbidenException('You are not assigned to deliver this order');
+      }
+    }
+
     if (!canTransition(from, to)) {
       throw new BadRequestException(`Cannot change order status from "${from}" to "${to}"`);
     }
     if (to === OrderStatus.REJECTED && !opts.reason?.trim()) {
       throw new BadRequestException('Rejection reason is required');
+    }
+
+    let deliveryUserId: Types.ObjectId | undefined;
+    if (to === OrderStatus.ON_THE_WAY) {
+      if (!opts.deliveryId) {
+        throw new BadRequestException('Delivery user ID is required when status is on_the_way');
+      }
+      const deliveryUser = await this.userRepository.model
+        .findById(opts.deliveryId)
+        .select('_id name phone role active')
+        .lean();
+      if (!deliveryUser) {
+        throw new NotFoundException(`No delivery user found with id: ${opts.deliveryId}`);
+      }
+      if (deliveryUser.role !== Roles.DELIVERY) {
+        throw new BadRequestException('Selected user does not have the delivery role');
+      }
+      if (!deliveryUser.active) {
+        throw new BadRequestException('Selected delivery user is not active');
+      }
+      deliveryUserId = new Types.ObjectId(deliveryUser._id);
     }
 
     const now = new Date();
@@ -125,6 +159,9 @@ export class OrderLifecycleUseCase {
         set.estimatedDeliveryTime = new Date(now.getTime() + minutes * 60_000);
         break;
       }
+      case OrderStatus.ON_THE_WAY:
+        if (deliveryUserId) set.delivery = deliveryUserId;
+        break;
       case OrderStatus.DELIVERED:
         set.isDelivered = true;
         // Cash on delivery: money is collected at the door.
@@ -163,6 +200,7 @@ export class OrderLifecycleUseCase {
       return doc;
     });
 
+    await updated.populate({ path: 'delivery', select: '_id name phone' });
     const plain = updated.toObject();
     this.events.emit(OrderEvents.STATUS_CHANGED, {
       order: plain,

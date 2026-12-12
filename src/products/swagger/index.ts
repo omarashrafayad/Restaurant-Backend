@@ -14,7 +14,7 @@ export function CreateProductSwagger() {
     ApiConsumes('multipart/form-data'),
     ApiBody({ type: CreateProductDto }),
     ApiItemResponse(ProductResponseDto, 201, 'Product created successfully'),
-    ApiResponse({ status: 400, description: 'Validation error / Subcategories do not belong to Category' }),
+    ApiResponse({ status: 400, description: 'Validation error' }),
   );
 }
 
@@ -30,7 +30,6 @@ export function FindAllProductsSwagger() {
     ApiQuery({ name: 'fields', required: false, type: String }),
     ApiQuery({ name: 'keyword', required: false, type: String, description: 'Search in Arabic or English', example: 'برجر' }),
     ApiQuery({ name: 'category', required: false, type: String }),
-    ApiQuery({ name: 'brand', required: false, type: String }),
     ApiPaginatedResponse(ProductResponseDto, 'Paginated list of products returned'),
   );
 }

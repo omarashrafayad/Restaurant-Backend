@@ -15,6 +15,6 @@ export class FindCouponByIdUseCase {
     }
 
     const obj = (coupon as any).toObject ? (coupon as any).toObject() : coupon;
-    return plainToInstance(CouponResponseDto, obj);
+    return plainToInstance(CouponResponseDto, obj, { excludeExtraneousValues: true });
   }
 }
