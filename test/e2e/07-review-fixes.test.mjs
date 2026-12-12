@@ -48,24 +48,14 @@ describe('Review fixes', () => {
     assert.ok(user.passwordResetAttempts <= 5, `attempts=${user.passwordResetAttempts}`);
   });
 
-  it('deleting an active order returns tracked stock', async () => {
+  it('deleting an active order reverses product sold count', async () => {
     const cat = await createCategory(admin.token);
-    const p = await createProduct(admin.token, cat._id, { trackStock: true, quantity: 3 });
+    const p = await createProduct(admin.token, cat._id);
     const c = await readyCustomer(admin.token, { items: [p] });
     const order = (await api('POST', '/order', {}, c.token)).body.data;
-    assert.equal((await api('GET', `/products/${p._id}`)).body.data.quantity, 2);
+    assert.equal((await api('GET', `/products/${p._id}`)).body.data.sold, 1);
     assert.equal((await api('DELETE', `/order/${order._id}`, null, admin.token)).status, 204);
-    assert.equal((await api('GET', `/products/${p._id}`)).body.data.quantity, 3);
-  });
-
-  it('stock is returned even if tracking was switched off after ordering', async () => {
-    const cat = await createCategory(admin.token);
-    const p = await createProduct(admin.token, cat._id, { trackStock: true, quantity: 3 });
-    const c = await readyCustomer(admin.token, { items: [p] });
-    const order = (await api('POST', '/order', {}, c.token)).body.data;
-    await api('PATCH', `/products/${p._id}`, { trackStock: false }, admin.token);
-    await api('PATCH', `/order/${order._id}/reject`, { reason: 'test' }, admin.token);
-    assert.equal((await api('GET', `/products/${p._id}`)).body.data.quantity, 3);
+    assert.equal((await api('GET', `/products/${p._id}`)).body.data.sold, 0);
   });
 
   it('demoting a manager drops their live socket immediately', async () => {

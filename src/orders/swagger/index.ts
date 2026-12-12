@@ -57,10 +57,10 @@ export function AcceptOrderSwagger() {
 
 export function RejectOrderSwagger() {
   return applyDecorators(
-    ApiOperation({ summary: 'Admin/Manager rejects order and restores inventory' }),
+    ApiOperation({ summary: 'Admin/Manager rejects order with a reason' }),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiBody({ type: RejectOrderDto }),
-    ApiResponse({ status: 200, description: 'Order rejected, stock restored' }),
+    ApiResponse({ status: 200, description: 'Order rejected' }),
   );
 }
 

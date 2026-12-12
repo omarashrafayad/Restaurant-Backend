@@ -201,32 +201,14 @@ export class CheckoutUseCase {
         }
       }
 
-      // Stock: enforce only for items that track it; always count sales.
-      const tracked = await this.productRepository.model
-        .find({ _id: { $in: lines.map((l) => l.product._id) }, trackStock: true })
-        .select('_id')
-        .session(session)
-        .lean();
-      const trackedIds = new Set(tracked.map((p) => p._id.toString()));
-
+      // Count product sales.
       for (const line of lines) {
         const id = line.product._id.toString();
-        if (trackedIds.has(id)) {
-          const res = await this.productRepository.model.updateOne(
-            { _id: id, quantity: { $gte: line.quantity } },
-            { $inc: { quantity: -line.quantity, sold: line.quantity } },
-            { session },
-          );
-          if (res.modifiedCount === 0) {
-            throw new BadRequestException(`Sorry, ${line.product.nameEn || line.product.title} just ran out`);
-          }
-        } else {
-          await this.productRepository.model.updateOne(
-            { _id: id },
-            { $inc: { sold: line.quantity } },
-            { session },
-          );
-        }
+        await this.productRepository.model.updateOne(
+          { _id: id },
+          { $inc: { sold: line.quantity } },
+          { session },
+        );
       }
 
       const orderNumber = await this.nextOrderNumber(session);
@@ -245,10 +227,18 @@ export class CheckoutUseCase {
             nameAr: l.product.nameAr || l.product.titleAr,
             imageCover: l.product.imageCover,
             quantity: l.quantity,
+            addons: (l.addons ?? []).map((a) => ({
+              addon: a.addon._id,
+              nameEn: a.addon.nameEn,
+              nameAr: a.addon.nameAr,
+              quantity: a.quantity,
+              price: a.price,
+              total: a.total,
+            })),
+            addonsTotal: l.addonsTotal ?? 0,
             price: l.price,
             basePrice: l.basePrice,
             lineTotal: l.lineTotal,
-            stockDeducted: trackedIds.has(l.product._id.toString()),
             notes: l.notes || undefined,
             promotion: l.promotion?._id,
           })) as any,

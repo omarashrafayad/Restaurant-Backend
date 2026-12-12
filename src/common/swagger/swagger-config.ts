@@ -24,6 +24,7 @@ export class swaggerConfig {
       .addTag(APi_TAGS.USERS, 'User management and personal profile')
       .addTag(APi_TAGS.CATEGORIES, 'Product category management')
       .addTag(APi_TAGS.PRODUCTS, 'Product catalog, search, and filtering')
+      .addTag(APi_TAGS.ADDONS, 'Order/product extras and addons (e.g. fries, combo, rice, coleslaw)')
       .addTag(APi_TAGS.HOME, 'Homepage featured items, collections, and restaurant reviews')
       .addTag(APi_TAGS.REVIEWS, 'Customer reviews and ratings')
       .addTag(APi_TAGS.WISHLIST, 'Customer wishlist management')

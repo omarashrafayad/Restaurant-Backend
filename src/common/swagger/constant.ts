@@ -3,6 +3,7 @@ export enum APi_TAGS {
   USERS = 'Users',
   CATEGORIES = 'Categories',
   PRODUCTS = 'Products',
+  ADDONS = 'Addons',
   HOME = 'Home',
   REVIEWS = 'Reviews',
   WISHLIST = 'Wishlist',

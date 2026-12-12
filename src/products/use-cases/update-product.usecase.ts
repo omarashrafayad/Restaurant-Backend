@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ProductRepository } from '../repository/product.repository.js';
 import { CategoryRepository } from '../../categories/repository/category.repository.js';
+import { AddonRepository } from '../../addons/repository/addon.repository.js';
 import { UpdateProductDto } from '../dtos/update-product.dto.js';
 import { ProductResponseDto } from '../dtos/product-response.dto.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
@@ -13,6 +14,7 @@ export class UpdateProductUseCase {
   constructor(
     private readonly productRepository: ProductRepository,
     private readonly categoryRepository: CategoryRepository,
+    private readonly addonRepository: AddonRepository,
   ) {}
 
   async execute(id: string, dto: UpdateProductDto): Promise<ProductResponseDto> {
@@ -28,6 +30,17 @@ export class UpdateProductUseCase {
       }
     }
 
+    let uniqueAddons: string[] | undefined;
+    if (dto.addons !== undefined) {
+      uniqueAddons = [...new Set(dto.addons)];
+      if (uniqueAddons.length > 0) {
+        const foundAddons = await this.addonRepository.find({ _id: { $in: uniqueAddons } });
+        if (foundAddons.length !== uniqueAddons.length) {
+          throw new BadRequestException('One or more addon IDs are invalid');
+        }
+      }
+    }
+
     const price = dto.price !== undefined ? dto.price : (existing as any).price;
     if (
       dto.priceAfterDiscount !== undefined &&
@@ -37,6 +50,9 @@ export class UpdateProductUseCase {
     }
 
     const updateData: any = { ...dto };
+    if (uniqueAddons !== undefined) {
+      updateData.addons = uniqueAddons;
+    }
     if (dto.nameEn) {
       const cleanEn = dto.nameEn.trim();
       updateData.nameEn = cleanEn;
@@ -60,10 +76,13 @@ export class UpdateProductUseCase {
     }
 
     const updated = await this.productRepository.findByIdAndUpdate(id, updateData, {
-      populate: [{ path: 'category', select: 'nameEn nameAr image _id' }],
+      populate: [
+        { path: 'category', select: 'nameEn nameAr image _id' },
+        { path: 'addons', select: '_id nameEn nameAr price isAvailable' },
+      ],
     });
 
     const obj = (updated as any).toObject ? (updated as any).toObject() : updated;
-    return plainToInstance(ProductResponseDto, obj);
+    return plainToInstance(ProductResponseDto, obj, { excludeExtraneousValues: true });
   }
 }

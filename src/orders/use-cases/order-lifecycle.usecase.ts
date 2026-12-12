@@ -45,41 +45,24 @@ export class OrderLifecycleUseCase {
     private readonly events: EventEmitter2,
   ) {}
 
-  /**
-   * Puts stock back for the quantities actually deducted at checkout and
-   * reverses the sold counter. Uses the per-item `stockDeducted` flag so
-   * toggling `trackStock` later does not lose stock (legacy items fall back
-   * to the product's current setting).
-   */
-  async restoreStock(order: any, session: ClientSession) {
-    const ops: any[] = [];
-    for (const item of order.cartItems) {
-      if (item.stockDeducted !== false) {
-        ops.push({
-          updateOne: {
-            // Legacy items (no flag): only products that track stock.
-            filter: item.stockDeducted ? { _id: item.product } : { _id: item.product, trackStock: true },
-            update: { $inc: { quantity: item.quantity } },
-          },
-        });
-      }
-      ops.push({
-        updateOne: {
-          filter: { _id: item.product, sold: { $gte: item.quantity } },
-          update: { $inc: { sold: -item.quantity } },
-        },
-      });
-    }
+  /** Reverses the sold counter when an in-progress order is rejected, cancelled, or deleted. */
+  async reverseSales(order: any, session: ClientSession) {
+    const ops = order.cartItems.map((item: any) => ({
+      updateOne: {
+        filter: { _id: item.product, sold: { $gte: item.quantity } },
+        update: { $inc: { sold: -item.quantity } },
+      },
+    }));
     if (ops.length) await this.productRepository.model.bulkWrite(ops, { session });
   }
 
-  /** Admin delete: in-progress orders give their stock back first. */
+  /** Admin delete: reverses sold counts for in-progress orders. */
   async deleteOrder(orderId: string) {
     await this.connection.transaction(async (session) => {
       const order = await this.orderRepository.model.findOneAndDelete({ _id: orderId }, { session });
       if (!order) throw new NotFoundException(`No order found with id: ${orderId}`);
       if (!VOID_STATUSES.includes(order.status as OrderStatus) && order.status !== OrderStatus.DELIVERED) {
-        await this.restoreStock(order.toObject(), session);
+        await this.reverseSales(order.toObject(), session);
       }
     });
   }
@@ -196,7 +179,7 @@ export class OrderLifecycleUseCase {
       if (!doc) {
         throw new BadRequestException('This order was just updated by someone else, please refresh');
       }
-      if (VOID_STATUSES.includes(to)) await this.restoreStock(order, session);
+      if (VOID_STATUSES.includes(to)) await this.reverseSales(order, session);
       return doc;
     });
 

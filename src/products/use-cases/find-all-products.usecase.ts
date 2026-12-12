@@ -45,7 +45,10 @@ export class FindAllProductsUseCase {
       limit: query.limit,
       ignoreLimit: query.ignoreLimit,
       sort: query.sort,
-      populate: [{ path: 'category', select: 'nameEn nameAr image _id' }],
+      populate: [
+        { path: 'category', select: 'nameEn nameAr image _id' },
+        { path: 'addons', select: '_id nameEn nameAr price isAvailable' },
+      ],
     });
 
     const priced = await this.pricing.decorateProducts(result.data as any[]);

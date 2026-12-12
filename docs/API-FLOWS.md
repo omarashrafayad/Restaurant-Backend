@@ -11,9 +11,10 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Home screen | `GET /home`: `restaurant`, `offers`, `categories`, `bestSellers`, `newArrivals`, `reviews` (from `/order/:id/review`) |
 | Area picker (signup / address form) | `GET /delivery-zones/active`: name, fee, minimum order, ETA |
 | Sign up (phone required, optional first address) | `POST /auth/signup` `{ name, email, password, phone, address?: { zone, details, building?, floor?, apartment?, landmark?, coordinates?: {lat,lng}, locationUrl? } }` |
-| Menu | `GET /products?category=&keyword=&page=&limit=`. Each item has `price`, `finalPrice`, `activePromotion` |
+| Menu | `GET /products?category=&keyword=&page=&limit=`. Each item has `price`, `finalPrice`, `activePromotion`, `addons` |
+| Addons / Extras | `GET /addons` (available extras like fries, rice, combo, coleslaw) |
 | Running offers | `GET /promotions/active` |
-| Cart | `POST /cart { productId, quantity?, notes? }` · `PATCH /cart/:itemId { quantity?, notes? }` · `DELETE /cart/:itemId` · `PATCH /cart/applyCoupon { coupon }` · `DELETE /cart/applyCoupon` · `GET /cart` |
+| Cart | `POST /cart { productId, quantity?, addons?: [{ addonId, quantity? }], notes? }` · `PATCH /cart/:itemId { quantity?, addons?, notes? }` · `DELETE /cart/:itemId` · `PATCH /cart/applyCoupon { coupon }` · `DELETE /cart/applyCoupon` · `GET /cart` |
 | Addresses | `GET/POST /addresses` · `PATCH/DELETE /addresses/:id` (`isDefault: true` to switch) |
 | Checkout screen | `POST /order/preview { addressId? | address? }`: `subtotal`, `couponDiscount`, `deliveryFee`, `taxPrice`, `total`, `canPlaceOrder`, `issues[]` |
 | Place order (cash) | `POST /order { addressId?, notes? }`: the order with `orderNumber`, `restaurant {phone, whatsapp}`, `canCancel` |
@@ -37,7 +38,8 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Pause / resume orders | `PATCH /settings/accepting-orders { acceptingOrders, pausedMessage? }` |
 | Restaurant profile, phones, hours, tax | `PATCH /settings` (admin) |
 | Delivery areas and fees | `POST/PATCH/DELETE /delivery-zones` `{ name, nameAr, deliveryFee, minOrderAmount, estimatedDeliveryMinutes, isActive }` |
-| Menu | `POST/PATCH /products` (multipart, `isAvailable` toggles "sold out"), `GET /products/manage` lists hidden items too |
+| Menu | `POST/PATCH /products` (multipart, `isAvailable` toggles "sold out", optional `addons[]`), `GET /products/manage` lists hidden items too |
+| Addons / Extras | `POST/PATCH/DELETE /addons` `{ nameEn, nameAr?, price, isAvailable? }`, `GET /addons/manage` |
 | Schedule an offer | `POST /promotions { title, discountPercentage, target: all|category|products, categories?, products?, daysOfWeek?, startTime?, endTime?, startDate?, endDate?, notifyCustomers? }` |
 | One-tap offer now / stop | `POST /promotions/quick-apply` · `POST /promotions/quick-remove` |
 | Daily sales (end of day) | `GET /reports/daily?date=YYYY-MM-DD` |

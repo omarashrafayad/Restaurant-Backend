@@ -8,7 +8,7 @@ import { PromotionsService } from '../promotions/promotions.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { OrderRepository } from '../orders/repository/order.repository.js';
 
-const CARD_FIELDS = 'title titleEn titleAr name nameEn nameAr description descriptionEn descriptionAr imageCover price priceAfterDiscount category ratingsAverage ratingsQuantity sold isAvailable';
+const CARD_FIELDS = 'title titleEn titleAr name nameEn nameAr description descriptionEn descriptionAr imageCover price priceAfterDiscount category addons ratingsAverage ratingsQuantity sold isAvailable';
 
 @Injectable()
 export class HomeService {
@@ -25,6 +25,7 @@ export class HomeService {
     const products = await this.productRepository.model
       .find({ isAvailable: true })
       .select(CARD_FIELDS)
+      .populate({ path: 'addons', select: '_id nameEn nameAr price isAvailable' })
       .sort(sort)
       .limit(limit)
       .lean();

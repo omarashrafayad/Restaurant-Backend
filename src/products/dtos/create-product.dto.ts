@@ -81,19 +81,6 @@ export class CreateProductDto {
   @IsBoolean()
   isAvailable?: boolean;
 
-  @ApiPropertyOptional({ example: false, default: false, description: 'Enforce and decrement `quantity` on orders' })
-  @IsOptional()
-  @Transform(toBoolean)
-  @IsBoolean()
-  trackStock?: boolean;
-
-  @ApiPropertyOptional({ example: 50 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsNumber()
-  @Min(0)
-  quantity?: number;
-
   @ApiPropertyOptional({ example: [] })
   @IsOptional()
   @Transform(toArray)
@@ -115,6 +102,16 @@ export class CreateProductDto {
   @IsOptional()
   @IsMongoId({ message: 'Invalid category ID' })
   category?: string;
+
+  @ApiPropertyOptional({
+    example: ['60d0fe4f5311236168a109cb'],
+    description: 'Optional Addon IDs (extras) available for this product',
+  })
+  @IsOptional()
+  @Transform(toArray)
+  @IsArray()
+  @IsMongoId({ each: true })
+  addons?: string[];
 
   @ApiPropertyOptional({ example: false })
   @IsOptional()

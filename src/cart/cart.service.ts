@@ -2,29 +2,47 @@ import { Injectable } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { CartRepository } from './repository/cart.repository.js';
 import { ProductRepository } from '../products/repository/product.repository.js';
+import { AddonRepository } from '../addons/repository/addon.repository.js';
 import { CouponRepository } from '../coupons/repository/coupon.repository.js';
 import { CouponDiscountType } from '../coupons/schema/coupon.schema.js';
 import { PricingService } from '../pricing/pricing.service.js';
-import { AddToCartDto } from './dtos/add-to-cart.dto.js';
+import { AddToCartDto, CartAddonDto } from './dtos/add-to-cart.dto.js';
 import { UpdateCartQuantityDto } from './dtos/update-cart-quantity.dto.js';
-import { CartDocument, MAX_ITEM_QUANTITY } from './schema/cart.schema.js';
+import { CartDocument, CartItemAddon, MAX_ITEM_QUANTITY } from './schema/cart.schema.js';
 import { NotFoundException } from '../common/error-handling/custom-excepction/not-found.exception.js';
 import { BadRequestException } from '../common/error-handling/custom-excepction/bad-request.exceprions.js';
 import { roundMoney } from '../common/utils/money.util.js';
 import { ProductPrice } from '../pricing/pricing.types.js';
 
 const PRODUCT_FIELDS =
-  'title titleEn titleAr name nameEn nameAr description descriptionEn descriptionAr imageCover price priceAfterDiscount category isAvailable trackStock quantity';
+  'title titleEn titleAr name nameEn nameAr description descriptionEn descriptionAr imageCover price priceAfterDiscount category isAvailable';
+
+export interface PricedCartLineAddon {
+  addon: {
+    _id: any;
+    nameEn?: string;
+    nameAr?: string;
+    price: number;
+    isAvailable: boolean;
+  };
+  quantity: number;
+  price: number;
+  total: number;
+}
 
 export interface PricedCartLine {
   _id: string;
   product: any;
   quantity: number;
+  addons: PricedCartLineAddon[];
+  addonsTotal: number;
   notes: string;
-  /** Unit price the customer pays now. */
+  /** Unit price of the product (after promotions, before addons). */
   price: number;
   /** Unit menu price before discounts. */
   basePrice: number;
+  /** Unit price including addons (price + addonsTotal). */
+  unitTotal: number;
   lineTotal: number;
   promotion?: ProductPrice['promotion'];
   isAvailable: boolean;
@@ -56,9 +74,51 @@ export class CartService {
   constructor(
     private readonly cartRepository: CartRepository,
     private readonly productRepository: ProductRepository,
+    private readonly addonRepository: AddonRepository,
     private readonly couponRepository: CouponRepository,
     private readonly pricingService: PricingService,
   ) {}
+
+  private addonsKey(addons?: Array<{ addon: any; quantity: number }>): string {
+    if (!addons || addons.length === 0) return '';
+    return [...addons]
+      .map((a) => `${a.addon.toString()}:${a.quantity}`)
+      .sort()
+      .join(',');
+  }
+
+  private async normalizeAddons(addons?: CartAddonDto[]): Promise<CartItemAddon[]> {
+    if (!addons || addons.length === 0) return [];
+
+    // Merge duplicate addon IDs in the same request.
+    const qtyById = new Map<string, number>();
+    for (const entry of addons) {
+      const qty = (qtyById.get(entry.addonId) ?? 0) + (entry.quantity ?? 1);
+      if (qty > MAX_ITEM_QUANTITY) {
+        throw new BadRequestException(`Maximum quantity per addon is ${MAX_ITEM_QUANTITY}`);
+      }
+      qtyById.set(entry.addonId, qty);
+    }
+
+    const ids = [...qtyById.keys()];
+    const docs = await this.addonRepository.model.find({ _id: { $in: ids } }).lean();
+    const byId = new Map(docs.map((d: any) => [d._id.toString(), d]));
+
+    const normalized: CartItemAddon[] = [];
+    for (const id of ids.sort()) {
+      const doc = byId.get(id);
+      if (!doc) throw new BadRequestException(`Addon not found: ${id}`);
+      if (!doc.isAvailable) {
+        throw new BadRequestException(`Addon "${doc.nameEn}" is currently unavailable`);
+      }
+      normalized.push({
+        addon: new Types.ObjectId(doc._id),
+        quantity: qtyById.get(id)!,
+        price: doc.price,
+      });
+    }
+    return normalized;
+  }
 
   /** Hydrated cart for the user, created on first use (atomic upsert). */
   private async getOrCreate(userId: string): Promise<CartDocument> {
@@ -77,11 +137,24 @@ export class CartService {
    */
   async priceCart(cart: CartDocument): Promise<PricedCart> {
     const productIds = cart.cartItems.map((i) => i.product);
-    const products = await this.productRepository.model
-      .find({ _id: { $in: productIds } })
-      .select(PRODUCT_FIELDS)
-      .lean();
+    const addonIds = [
+      ...new Set(
+        cart.cartItems.flatMap((i) => (i.addons ?? []).map((a) => a.addon.toString())),
+      ),
+    ];
+
+    const [products, addonDocs] = await Promise.all([
+      this.productRepository.model
+        .find({ _id: { $in: productIds } })
+        .select(PRODUCT_FIELDS)
+        .lean(),
+      addonIds.length
+        ? this.addonRepository.model.find({ _id: { $in: addonIds } }).lean()
+        : Promise.resolve([]),
+    ]);
+
     const byId = new Map(products.map((p: any) => [p._id.toString(), p]));
+    const addonsById = new Map(addonDocs.map((a: any) => [a._id.toString(), a]));
     const prices = await this.pricingService.priceProducts(products as any);
 
     const lines: PricedCartLine[] = cart.cartItems.map((item) => {
@@ -91,12 +164,41 @@ export class CartService {
       let unavailableReason: string | undefined;
       if (!product) unavailableReason = 'This item is no longer on the menu';
       else if (!product.isAvailable) unavailableReason = 'This item is currently unavailable';
-      else if (product.trackStock && product.quantity < item.quantity) {
-        unavailableReason = `Only ${product.quantity} left`;
-      }
 
+      const pricedAddons: PricedCartLineAddon[] = (item.addons ?? []).map((entry) => {
+        const addonDoc = addonsById.get(entry.addon.toString());
+        if (!addonDoc) {
+          unavailableReason ??= 'One of the selected addons is no longer available';
+        } else if (!addonDoc.isAvailable) {
+          unavailableReason ??= `Addon "${addonDoc.nameEn}" is currently unavailable`;
+        }
+        const addonUnitPrice = addonDoc ? addonDoc.price : entry.price;
+        if (addonDoc) entry.price = addonUnitPrice;
+        return {
+          addon: addonDoc
+            ? {
+                _id: addonDoc._id,
+                nameEn: addonDoc.nameEn,
+                nameAr: addonDoc.nameAr,
+                price: addonDoc.price,
+                isAvailable: addonDoc.isAvailable,
+              }
+            : {
+                _id: entry.addon,
+                price: entry.price,
+                isAvailable: false,
+              },
+          quantity: entry.quantity,
+          price: addonUnitPrice,
+          total: roundMoney(addonUnitPrice * entry.quantity),
+        };
+      });
+
+      const addonsTotal = roundMoney(pricedAddons.reduce((sum, a) => sum + a.total, 0));
       const unit = price?.finalPrice ?? item.price;
       if (price) item.price = unit;
+      const unitTotal = roundMoney(unit + addonsTotal);
+
       return {
         _id: item._id!.toString(),
         product: product
@@ -111,10 +213,13 @@ export class CartService {
             }
           : { _id: item.product },
         quantity: item.quantity,
+        addons: pricedAddons,
+        addonsTotal,
         notes: item.notes ?? '',
         price: unit,
         basePrice: price?.basePrice ?? unit,
-        lineTotal: roundMoney(unit * item.quantity),
+        unitTotal,
+        lineTotal: roundMoney(unitTotal * item.quantity),
         promotion: price?.promotion,
         isAvailable: !unavailableReason,
         unavailableReason,
@@ -190,7 +295,7 @@ export class CartService {
     return this.respond(await this.getOrCreate(userId));
   }
 
-  /** Same product with the same notes is merged into one line. */
+  /** Same product with the same notes and addons is merged into one line. */
   async addProductToCart(userId: string, dto: AddToCartDto) {
     const product = await this.productRepository.model
       .findById(dto.productId)
@@ -199,19 +304,22 @@ export class CartService {
     if (!product) throw new NotFoundException('Product not found');
     if (!product.isAvailable) throw new BadRequestException('This item is currently unavailable');
 
+    const normalizedAddons = await this.normalizeAddons(dto.addons);
+    const incomingAddonsKey = this.addonsKey(normalizedAddons);
+
     const cart = await this.getOrCreate(userId);
     const notes = dto.notes?.trim() ?? '';
     const quantity = dto.quantity ?? 1;
     const existing = cart.cartItems.find(
-      (i) => i.product.toString() === dto.productId && (i.notes ?? '') === notes,
+      (i) =>
+        i.product.toString() === dto.productId &&
+        (i.notes ?? '') === notes &&
+        this.addonsKey(i.addons) === incomingAddonsKey,
     );
 
     const newQuantity = (existing?.quantity ?? 0) + quantity;
     if (newQuantity > MAX_ITEM_QUANTITY) {
       throw new BadRequestException(`Maximum quantity per item is ${MAX_ITEM_QUANTITY}`);
-    }
-    if (product.trackStock && product.quantity < newQuantity) {
-      throw new BadRequestException(`Only ${product.quantity} left of this item`);
     }
 
     const { finalPrice } = await this.pricingService.priceProduct(product as any);
@@ -221,6 +329,7 @@ export class CartService {
       cart.cartItems.push({
         product: product._id,
         quantity,
+        addons: normalizedAddons,
         notes,
         color: dto.color,
         price: finalPrice,
@@ -231,8 +340,8 @@ export class CartService {
   }
 
   async updateCartItem(userId: string, itemId: string, dto: UpdateCartQuantityDto) {
-    if (dto.quantity === undefined && dto.notes === undefined) {
-      throw new BadRequestException('Nothing to update (quantity or notes required)');
+    if (dto.quantity === undefined && dto.notes === undefined && dto.addons === undefined) {
+      throw new BadRequestException('Nothing to update (quantity, addons, or notes required)');
     }
     const cart = await this.getOrCreate(userId);
     const item = cart.cartItems.find((i) => i._id?.toString() === itemId);
@@ -240,6 +349,9 @@ export class CartService {
 
     if (dto.quantity !== undefined) item.quantity = dto.quantity;
     if (dto.notes !== undefined) item.notes = dto.notes.trim();
+    if (dto.addons !== undefined) {
+      item.addons = await this.normalizeAddons(dto.addons);
+    }
     await cart.save();
     return this.respond(cart);
   }

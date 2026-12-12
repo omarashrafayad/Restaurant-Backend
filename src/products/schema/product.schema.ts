@@ -35,13 +35,6 @@ export class Product {
   @Prop({ default: true, index: true })
   isAvailable: boolean;
 
-  /** When true, `quantity` is enforced and decremented on every order. */
-  @Prop({ default: false })
-  trackStock: boolean;
-
-  @Prop({ default: 0, min: [0, 'Quantity cannot be negative'] })
-  quantity: number;
-
   @Prop({ default: 0 })
   sold: number;
 
@@ -67,6 +60,12 @@ export class Product {
     index: true,
   })
   category: Types.ObjectId;
+
+  @Prop({
+    type: [{ type: SchemaTypes.ObjectId, ref: 'Addon' }],
+    default: [],
+  })
+  addons: Types.ObjectId[];
 
   @Prop({ default: 1, min: [1, 'Rating must be >= 1.0'], max: [5, 'Rating must be <= 5.0'] })
   ratingsAverage: number;

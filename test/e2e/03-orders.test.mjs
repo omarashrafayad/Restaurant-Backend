@@ -74,16 +74,42 @@ describe('M3 - checkout', () => {
     assert.match(res.body.errors[0].message, /address/i);
   });
 
-  it('enforces stock for tracked items atomically', async () => {
+  it('supports product addons in cart, checkout, and reorder', async () => {
+    const fries = (
+      await api('POST', '/addons', { nameEn: 'Small Fries Packet', nameAr: 'باكت بطاطس صغير', price: 30 }, admin.token)
+    ).body.data;
+    const combo = (
+      await api('POST', '/addons', { nameEn: 'Combo', nameAr: 'كومبو', price: 70 }, admin.token)
+    ).body.data;
+
     const cat = await createCategory(admin.token);
-    const p = await createProduct(admin.token, cat._id, { trackStock: true, quantity: 1 });
-    const a = await readyCustomer(admin.token, { items: [p] });
-    const b = await readyCustomer(admin.token, { items: [p] });
-    const results = await Promise.all([api('POST', '/order', {}, a.token), api('POST', '/order', {}, b.token)]);
-    const statuses = results.map((r) => r.status).sort();
-    assert.deepEqual(statuses, [201, 400]);
-    const product = (await api('GET', `/products/${p._id}`)).body.data;
-    assert.equal(product.quantity, 0);
+    const p = await createProduct(admin.token, cat._id, { price: 135, addons: [fries._id, combo._id] });
+    assert.equal(p.quantity, undefined);
+    assert.equal(p.trackStock, undefined);
+    assert.equal(p.addons.length, 2);
+
+    const zone = await createZone(admin.token, { deliveryFee: 20 });
+    const customer = await signup();
+    await api('POST', '/addresses', { zone: zone._id, details: 'Street 5' }, customer.token);
+
+    // Add chicken burger (135) + 1 small fries (30) = 165
+    const cartRes = await api(
+      'POST',
+      '/cart',
+      { productId: p._id, quantity: 1, addons: [{ addonId: fries._id, quantity: 1 }] },
+      customer.token,
+    );
+    assert.equal(cartRes.status, 201, JSON.stringify(cartRes.body));
+    assert.equal(cartRes.body.data.cartItems[0].addonsTotal, 30);
+    assert.equal(cartRes.body.data.cartItems[0].unitTotal, 165);
+    assert.equal(cartRes.body.data.subtotal, 165);
+
+    const orderRes = await api('POST', '/order', {}, customer.token);
+    assert.equal(orderRes.status, 201, JSON.stringify(orderRes.body));
+    assert.equal(orderRes.body.data.subtotal, 165);
+    assert.equal(orderRes.body.data.totalOrderPrice, 185);
+    assert.equal(orderRes.body.data.cartItems[0].addons.length, 1);
+    assert.equal(orderRes.body.data.cartItems[0].addons[0].nameAr, 'باكت بطاطس صغير');
   });
 });
 
@@ -181,16 +207,16 @@ describe('M3 - order lifecycle', () => {
     assert.equal((await api('PATCH', '/cart/applyCoupon', { coupon: code }, c2.token)).status, 200);
   });
 
-  it('reject requires a reason and restores tracked stock', async () => {
+  it('reject requires a reason and reverses sold count', async () => {
     const cat = await createCategory(admin.token);
-    const p = await createProduct(admin.token, cat._id, { trackStock: true, quantity: 5 });
+    const p = await createProduct(admin.token, cat._id);
     const { order, customer } = await placeOrder({ items: [p] });
-    assert.equal((await api('GET', `/products/${p._id}`)).body.data.quantity, 4);
+    assert.equal((await api('GET', `/products/${p._id}`)).body.data.sold, 1);
     assert.equal((await api('PATCH', `/order/${order._id}/reject`, { reason: '' }, admin.token)).status, 400);
     const res = await api('PATCH', `/order/${order._id}/reject`, { reason: 'خارج نطاق التوصيل' }, admin.token);
     assert.equal(res.status, 200);
     assert.equal(res.body.data.rejectionReason, 'خارج نطاق التوصيل');
-    assert.equal((await api('GET', `/products/${p._id}`)).body.data.quantity, 5);
+    assert.equal((await api('GET', `/products/${p._id}`)).body.data.sold, 0);
     const mine = await api('GET', `/order/${order._id}`, null, customer.token);
     assert.equal(mine.body.data.status, 'rejected');
   });

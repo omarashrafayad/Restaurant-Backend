@@ -1,6 +1,7 @@
 export enum ModelNames {
   Users = 'User',
   Products = 'Product',
+  Addons = 'Addon',
   Categories = 'Category',
   Reviews = 'Review',
   Cart = 'Cart',

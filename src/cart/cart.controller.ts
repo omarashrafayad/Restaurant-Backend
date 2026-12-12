@@ -20,8 +20,11 @@ import { CurrentAccount, Principal } from '../auth/decorator/current-account.dec
 export class CartController {
   constructor(private readonly cartService: CartService) {}
 
-  @ApiOperation({ summary: 'Add product to shopping cart' })
-  @ApiResponse({ status: 200, description: 'Product added to cart successfully' })
+  @ApiOperation({
+    summary: 'Add product (with optional addons/extras) to shopping cart',
+    description: 'Adds a menu product to the cart along with optional addons (e.g. fries, combo, coleslaw) and kitchen notes.',
+  })
+  @ApiResponse({ status: 201, description: 'Product added to cart successfully' })
   @Post()
   async addProductToCart(
     @CurrentAccount() principal: Principal,
@@ -64,7 +67,7 @@ export class CartController {
     return this.cartService.removeCoupon(principal.user._id);
   }
 
-  @ApiOperation({ summary: 'Update quantity and/or kitchen notes of a cart item' })
+  @ApiOperation({ summary: 'Update quantity, addons, and/or kitchen notes of a cart item' })
   @ApiResponse({ status: 200, description: 'Item updated' })
   @Patch(':itemId')
   async updateCartItem(

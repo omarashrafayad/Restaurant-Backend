@@ -19,13 +19,31 @@ export class ReorderUseCase {
 
     const skipped: string[] = [];
     for (const item of order.cartItems) {
+      const itemAddons = (item.addons ?? []).map((a: any) => ({
+        addonId: a.addon.toString(),
+        quantity: a.quantity,
+      }));
       try {
         await this.cartService.addProductToCart(userId, {
           productId: item.product.toString(),
           quantity: item.quantity,
+          addons: itemAddons.length ? itemAddons : undefined,
           notes: item.notes,
         });
       } catch {
+        // If an addon was removed/disabled, retry adding the product without addons.
+        if (itemAddons.length) {
+          try {
+            await this.cartService.addProductToCart(userId, {
+              productId: item.product.toString(),
+              quantity: item.quantity,
+              notes: item.notes,
+            });
+            continue;
+          } catch {
+            /* fall through */
+          }
+        }
         skipped.push(item.title ?? item.product.toString());
       }
     }

@@ -147,7 +147,7 @@ export class OrdersController {
     return this.ordersService.markPaid(id);
   }
 
-  @ApiOperation({ summary: 'Delete an order (admin); in-progress orders return their stock' })
+  @ApiOperation({ summary: 'Delete an order (admin)' })
   @Authorize(Roles.ADMIN)
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -4,6 +4,7 @@ import { CoreModule } from './core.module.js';
 import { UsersModule } from './users/users.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CategoriesModule } from './categories/categories.module.js';
+import { AddonsModule } from './addons/addons.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { HomeModule } from './home/home.module.js';
 import { ReviewsModule } from './reviews/reviews.module.js';
@@ -35,6 +36,7 @@ import { HttpThrottlerGuard } from './common/guards/http-throttler.guard.js';
     UsersModule,
     AuthModule,
     CategoriesModule,
+    AddonsModule,
     ProductsModule,
     HomeModule,
     ReviewsModule,

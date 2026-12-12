@@ -34,14 +34,6 @@ export class ProductResponseDto {
   @Expose()
   isAvailable: boolean;
 
-  @ApiProperty({ example: false, description: 'Whether stock tracking is enabled' })
-  @Expose()
-  trackStock: boolean;
-
-  @ApiProperty({ example: 50, description: 'Available quantity' })
-  @Expose()
-  quantity: number;
-
   @ApiProperty({ example: 10, description: 'Number of units sold' })
   @Expose()
   sold: number;
@@ -69,6 +61,13 @@ export class ProductResponseDto {
   @ApiProperty({ example: { _id: '60d0fe4f5311236168a109ca', nameEn: 'Burgers', nameAr: 'برجر' } })
   @Expose()
   category: any;
+
+  @ApiPropertyOptional({
+    example: [{ _id: '60d0fe4f5311236168a109cb', nameEn: 'Small Fries Packet', nameAr: 'باكت بطاطس صغير', price: 30, isAvailable: true }],
+    description: 'Optional addons/extras linked to this product',
+  })
+  @Expose()
+  addons?: any[];
 
   @ApiProperty({ example: 4.8 })
   @Expose()

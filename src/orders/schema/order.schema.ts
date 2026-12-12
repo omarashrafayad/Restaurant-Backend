@@ -5,6 +5,28 @@ import { ORDER_STATUSES, OrderStatus } from '../order-status.js';
 export type OrderDocument = HydratedDocument<Order>;
 export { OrderStatus };
 
+@Schema({ _id: false })
+export class OrderItemAddon {
+  @Prop({ type: SchemaTypes.ObjectId, ref: 'Addon', required: true })
+  addon: Types.ObjectId;
+
+  @Prop({ trim: true })
+  nameEn?: string;
+
+  @Prop({ trim: true })
+  nameAr?: string;
+
+  @Prop({ required: true, min: 1 })
+  quantity: number;
+
+  @Prop({ required: true, min: 0 })
+  price: number;
+
+  @Prop({ min: 0 })
+  total?: number;
+}
+export const OrderItemAddonSchema = SchemaFactory.createForClass(OrderItemAddon);
+
 @Schema({ _id: true })
 export class OrderItem {
   _id?: Types.ObjectId;
@@ -31,7 +53,15 @@ export class OrderItem {
   @Prop({ required: true, min: 1 })
   quantity: number;
 
-  /** Unit price charged (after promotions). */
+  /** Optional extras/addons selected for this item. */
+  @Prop({ type: [OrderItemAddonSchema], default: [] })
+  addons?: OrderItemAddon[];
+
+  /** Sum of addons price per unit of this item. */
+  @Prop({ default: 0 })
+  addonsTotal?: number;
+
+  /** Unit price charged for the product (after promotions, before addons). */
   @Prop({ required: true })
   price: number;
 
@@ -51,10 +81,6 @@ export class OrderItem {
 
   @Prop({ type: SchemaTypes.ObjectId, ref: 'Promotion' })
   promotion?: Types.ObjectId;
-
-  /** True when `quantity` was taken from stock, so cancelling must give it back. */
-  @Prop()
-  stockDeducted?: boolean;
 }
 export const OrderItemSchema = SchemaFactory.createForClass(OrderItem);
 
