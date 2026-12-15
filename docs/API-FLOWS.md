@@ -7,9 +7,9 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 
 | Step | Request |
 |---|---|
-| Start-up: restaurant info, phone numbers, open/closed | `GET /settings` |
+| Start-up: restaurant info, phone numbers, open/closed | `GET /settings` · `GET /settings/opening-hours` |
 | Home screen | `GET /home`: `restaurant`, `offers`, `categories`, `bestSellers`, `newArrivals`, `reviews` (from `/order/:id/review`) |
-| Area picker (signup / address form) | `GET /delivery-zones/active`: name, fee, minimum order, ETA |
+| Area picker (signup / address form) | `GET /delivery-zones/active` · `GET /delivery-zones/check-location?lat=30.095&lng=31.635` (Madinaty & El Shorouk) |
 | Sign up (phone required, optional first address) | `POST /auth/signup` `{ name, email, password, phone, address?: { zone, details, building?, floor?, apartment?, landmark?, coordinates?: {lat,lng}, locationUrl? } }` |
 | Menu | `GET /products?category=&keyword=&page=&limit=`. Each item has `price`, `finalPrice`, `activePromotion`, `addons` |
 | Addons / Extras | `GET /addons` (available extras like fries, rice, combo, coleslaw) |
@@ -17,7 +17,7 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Cart | `POST /cart { productId, quantity?, addons?: [{ addonId, quantity? }], notes? }` · `PATCH /cart/:itemId { quantity?, addons?, notes? }` · `DELETE /cart/:itemId` · `PATCH /cart/applyCoupon { coupon }` · `DELETE /cart/applyCoupon` · `GET /cart` |
 | Addresses | `GET/POST /addresses` · `PATCH/DELETE /addresses/:id` (`isDefault: true` to switch) |
 | Checkout screen | `POST /order/preview { addressId? | address? }`: `subtotal`, `couponDiscount`, `deliveryFee`, `taxPrice`, `total`, `canPlaceOrder`, `issues[]` |
-| Place order (cash) | `POST /order { addressId?, notes? }`: the order with `orderNumber`, `restaurant {phone, whatsapp}`, `canCancel` |
+| Place order (cash) | `POST /order { addressId?, address?, coordinates?: { lat, lng }, notes? }` (`lat, lng` must be inside Madinaty or El Shorouk) |
 | Tracking banner | `GET /order/active` (also includes `restaurant` phone numbers) |
 | Order details / tracking | `GET /order/:id`: `status`, `statusHistory`, `estimatedDeliveryTime`, `remainingMinutes`, `serverTime`, `restaurant` |
 | Cancel (only while pending) | `PATCH /order/:id/cancel { reason? }` |
@@ -36,6 +36,7 @@ Responses are wrapped as `{ data }` (lists: `{ data, meta }`). Errors are `{ err
 | Reject with reason | `PATCH /order/:id/reject { reason }`. Ready-made reasons are in `GET /settings/admin` → `rejectionReasons` |
 | Move forward | `PATCH /order/:id/status { status: "preparing" | "on_the_way" | "delivered" | "cancelled", deliveryId?, reason? }` (`deliveryId` required for `on_the_way`) |
 | Pause / resume orders | `PATCH /settings/accepting-orders { acceptingOrders, pausedMessage? }` |
+| Working hours (blocks orders outside hours) | `PATCH /settings/opening-hours` `{ openingHours: [...] }` or `{ dailyOpen, dailyClose, closedDays?, closedMessageAr?, closedMessageEn? }` |
 | Restaurant profile, phones, hours, tax | `PATCH /settings` (admin) |
 | Delivery areas and fees | `POST/PATCH/DELETE /delivery-zones` `{ name, nameAr, deliveryFee, minOrderAmount, estimatedDeliveryMinutes, isActive }` |
 | Menu | `POST/PATCH /products` (multipart, `isAvailable` toggles "sold out", optional `addons[]`), `GET /products/manage` lists hidden items too |

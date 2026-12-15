@@ -123,7 +123,12 @@ export async function readyCustomer(adminToken, { zone, items = [], price = 100,
   const cat = await createCategory(adminToken);
   const products = items.length ? items : [await createProduct(adminToken, cat._id, { price, ...productExtra })];
   const customer = await signup();
-  const addrRes = await api('POST', '/addresses', { zone: z._id, details: 'Group 12, Street 5', building: 'B12' }, customer.token);
+  const addrRes = await api(
+    'POST',
+    '/addresses',
+    { zone: z._id, details: 'Group 12, Street 5', building: 'B12', coordinates: { lat: 30.095, lng: 31.635 } },
+    customer.token,
+  );
   if (addrRes.status !== 201) throw new Error(`address failed ${JSON.stringify(addrRes.body)}`);
   for (const p of products) {
     const r = await api('POST', '/cart', { productId: p._id, quantity: 1 }, customer.token);

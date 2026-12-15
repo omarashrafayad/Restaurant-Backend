@@ -10,7 +10,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { APi_TAGS } from '../common/swagger/constant.js';
 import { DeliveryZonesService } from './delivery-zones.service.js';
 import { CreateDeliveryZoneDto } from './dtos/create-delivery-zone.dto.js';
@@ -46,6 +46,20 @@ export class DeliveryZonesController {
   @Post('check-fee')
   async checkDeliveryFeePost(@Body() body: CheckDeliveryFeeDto) {
     return this.deliveryZonesService.checkDeliveryFee(body.city);
+  }
+
+  @ApiOperation({
+    summary: 'Check if GPS coordinates (lat, lng) are inside Madinaty or El Shorouk delivery zone',
+    description:
+      'Validates whether the given lat/lng point falls inside Madinaty or El Shorouk (Cairo, Egypt) and returns the matched active delivery zone and fee.',
+  })
+  @ApiQuery({ name: 'lat', required: true, type: Number, example: 30.095 })
+  @ApiQuery({ name: 'lng', required: true, type: Number, example: 31.635 })
+  @ApiResponse({ status: 200, description: 'Location delivery coverage check result' })
+  @Public()
+  @Get('check-location')
+  async checkLocation(@Query('lat') lat: string, @Query('lng') lng: string) {
+    return this.deliveryZonesService.checkLocation(Number(lat), Number(lng));
   }
 
   @ApiOperation({ summary: 'Active delivery areas with fee, minimum order and ETA (area picker in the app)' })

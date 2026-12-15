@@ -14,6 +14,12 @@ import { OrderRepository } from '../repository/order.repository.js';
 import { CheckoutPreviewDto, CreateOrderDto } from '../dtos/create-order.dto.js';
 import { BadRequestException } from '../../common/error-handling/custom-excepction/bad-request.exceprions.js';
 import { roundMoney } from '../../common/utils/money.util.js';
+import {
+  COORDINATES_REQUIRED_MESSAGE,
+  findAllowedGeoZone,
+  OUTSIDE_DELIVERY_ZONE_MESSAGE,
+} from '../../common/utils/geo.util.js';
+import { escapeRegex } from '../../common/utils/regex.util.js';
 import { ModelNames } from '../../common/data-accsess/model-names.enum.js';
 import { Counter, ORDER_NUMBER_START } from '../schema/counter.schema.js';
 import { OrderStatus } from '../order-status.js';
@@ -94,32 +100,48 @@ export class CheckoutUseCase {
     }
 
     const address = await this.resolveAddress(user, dto);
+    const coordinates = dto.coordinates ?? address?.coordinates;
     let zone: CheckoutQuote['zone'];
     if (!address) {
       issues.push('Please add a delivery address');
-    } else if (!address.zone) {
-      issues.push('Please update your address and choose your area');
+    } else if (!coordinates || typeof coordinates.lat !== 'number' || typeof coordinates.lng !== 'number') {
+      issues.push(COORDINATES_REQUIRED_MESSAGE);
     } else {
-      const zoneDoc = await this.zoneRepository.findOne({ _id: address.zone, isActive: true });
-      if (!zoneDoc) {
-        issues.push('Sorry, we do not deliver to this area at the moment');
+      const geoZone = findAllowedGeoZone(coordinates.lat, coordinates.lng);
+      if (!geoZone) {
+        issues.push(OUTSIDE_DELIVERY_ZONE_MESSAGE);
       } else {
-        const zoneName = zoneDoc.nameEn || (zoneDoc as any).name || '';
-        zone = {
-          _id: zoneDoc._id.toString(),
-          name: zoneName,
-          nameAr: zoneDoc.nameAr,
-          deliveryFee: zoneDoc.deliveryFee,
-          minOrderAmount: zoneDoc.minOrderAmount ?? 0,
-          estimatedDeliveryMinutes:
-            zoneDoc.estimatedDeliveryMinutes || settings.defaultEstimatedDeliveryMinutes,
-        };
-        if (priced.subtotal < zone.minOrderAmount) {
-          issues.push(
-            `Minimum order for ${zone.name} is ${zone.minOrderAmount} EGP (add ${roundMoney(
-              zone.minOrderAmount - priced.subtotal,
-            )} EGP more)`,
-          );
+        let zoneDoc: any = null;
+        if (address.zone) {
+          zoneDoc = await this.zoneRepository.findOne({ _id: address.zone, isActive: true });
+        } else {
+          const aliasRegexes = geoZone.aliases.map((a) => new RegExp(`^${escapeRegex(a)}$`, 'i'));
+          zoneDoc = await this.zoneRepository.findOne({
+            isActive: true,
+            $or: [{ nameEn: { $in: aliasRegexes } }, { nameAr: { $in: aliasRegexes } }],
+          });
+        }
+
+        if (!zoneDoc) {
+          issues.push(OUTSIDE_DELIVERY_ZONE_MESSAGE);
+        } else {
+          const zoneName = zoneDoc.nameEn || (zoneDoc as any).name || '';
+          zone = {
+            _id: zoneDoc._id.toString(),
+            name: zoneName,
+            nameAr: zoneDoc.nameAr,
+            deliveryFee: zoneDoc.deliveryFee,
+            minOrderAmount: zoneDoc.minOrderAmount ?? 0,
+            estimatedDeliveryMinutes:
+              zoneDoc.estimatedDeliveryMinutes || settings.defaultEstimatedDeliveryMinutes,
+          };
+          if (priced.subtotal < zone.minOrderAmount) {
+            issues.push(
+              `Minimum order for ${zone.name} is ${zone.minOrderAmount} EGP (add ${roundMoney(
+                zone.minOrderAmount - priced.subtotal,
+              )} EGP more)`,
+            );
+          }
         }
       }
     }
@@ -262,7 +284,7 @@ export class CheckoutUseCase {
             landmark: address!.landmark,
             phone: address!.phone || user.phone,
             postalCode: address!.postalCode,
-            coordinates: address!.coordinates,
+            coordinates: dto.coordinates ?? address!.coordinates,
             locationUrl: address!.locationUrl,
           },
           paymentMethodType: 'cash',

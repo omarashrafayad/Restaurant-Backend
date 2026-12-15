@@ -8,24 +8,31 @@ import {
   IsString,
   IsUrl,
   MaxLength,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 
 export class CoordinatesDto {
-  @ApiProperty({ example: 30.0444 })
+  @ApiProperty({
+    example: 30.095,
+    description: 'Latitude inside Madinaty (30.065–30.125) or El Shorouk (30.110–30.185), Egypt',
+  })
   @Type(() => Number)
   @IsLatitude()
   lat: number;
 
-  @ApiProperty({ example: 31.2357 })
+  @ApiProperty({
+    example: 31.635,
+    description: 'Longitude inside Madinaty (31.600–31.690) or El Shorouk (31.590–31.680), Egypt',
+  })
   @Type(() => Number)
   @IsLongitude()
   lng: number;
 }
 
-/** Delivery address. `zone` comes from GET /delivery-zones/active. */
+/** Delivery address. `zone` comes from GET /delivery-zones/active or is auto-detected from coordinates in Madinaty / El Shorouk. */
 export class AddressDto {
   @ApiPropertyOptional({ example: 'المنزل', description: 'Address label (e.g. Home, Work, المنزل, العمل)' })
   @IsOptional()
@@ -33,10 +40,14 @@ export class AddressDto {
   @MaxLength(40)
   alias?: string;
 
-  @ApiProperty({ example: '665f1c2e9b1e8a0012345678', description: 'Delivery zone id (city/area)' })
-  @IsNotEmpty({ message: 'Please choose your area' })
+  @ApiPropertyOptional({
+    example: '665f1c2e9b1e8a0012345678',
+    description: 'Delivery zone id (optional if coordinates inside Madinaty or El Shorouk are provided)',
+  })
+  @ValidateIf((o) => !o.coordinates || o.zone !== undefined)
+  @IsNotEmpty({ message: 'Please choose your area or provide coordinates' })
   @IsMongoId({ message: 'Invalid delivery zone' })
-  zone: string;
+  zone?: string;
 
   @ApiProperty({ example: 'المجموعة 12، عمارة 5', description: 'Address details in Arabic or English' })
   @IsNotEmpty({ message: 'Address details are required' })
@@ -80,7 +91,7 @@ export class AddressDto {
   @Type(() => CoordinatesDto)
   coordinates?: CoordinatesDto;
 
-  @ApiPropertyOptional({ example: 'https://maps.google.com/?q=30.0444,31.2357' })
+  @ApiPropertyOptional({ example: 'https://maps.google.com/?q=30.095,31.635' })
   @IsOptional()
   @IsUrl({ require_protocol: true }, { message: 'locationUrl must be a valid link' })
   @MaxLength(500)

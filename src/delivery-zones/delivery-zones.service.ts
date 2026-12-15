@@ -9,6 +9,13 @@ import { CreateDeliveryZoneDto } from './dtos/create-delivery-zone.dto.js';
 import { UpdateDeliveryZoneDto } from './dtos/update-delivery-zone.dto.js';
 import { PaginationDto } from '../common/data-accsess/dto/pagination.dto.js';
 import { DeliveryZoneRepository } from './repository/delivery-zone.repository.js';
+import {
+  ALLOWED_DELIVERY_GEO_ZONES,
+  findAllowedGeoZone,
+  OUTSIDE_DELIVERY_ZONE_MESSAGE,
+} from '../common/utils/geo.util.js';
+import { escapeRegex } from '../common/utils/regex.util.js';
+import { BadRequestException } from '../common/error-handling/custom-excepction/bad-request.exceprions.js';
 
 @Injectable()
 export class DeliveryZonesService {
@@ -52,6 +59,50 @@ export class DeliveryZonesService {
 
   findRaw(filter: Record<string, any> = {}, options: any = {}) {
     return this.zoneRepository.find(filter, options);
+  }
+
+  async checkLocation(lat: number, lng: number) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      throw new BadRequestException('Invalid latitude or longitude');
+    }
+
+    const geoZone = findAllowedGeoZone(lat, lng);
+    if (!geoZone) {
+      return {
+        inDeliveryZone: false,
+        message: OUTSIDE_DELIVERY_ZONE_MESSAGE,
+        allowedAreas: ALLOWED_DELIVERY_GEO_ZONES.map((z) => ({
+          nameEn: z.nameEn,
+          nameAr: z.nameAr,
+          bounds: z.bounds,
+        })),
+      };
+    }
+
+    const aliasRegexes = geoZone.aliases.map((a) => new RegExp(`^${escapeRegex(a)}$`, 'i'));
+    const zoneDoc = await this.zoneRepository.findOne({
+      isActive: true,
+      $or: [{ nameEn: { $in: aliasRegexes } }, { nameAr: { $in: aliasRegexes } }],
+    });
+
+    return {
+      inDeliveryZone: true,
+      area: {
+        key: geoZone.key,
+        nameEn: geoZone.nameEn,
+        nameAr: geoZone.nameAr,
+      },
+      zone: zoneDoc
+        ? {
+            _id: (zoneDoc as any)._id,
+            nameEn: zoneDoc.nameEn,
+            nameAr: zoneDoc.nameAr,
+            deliveryFee: zoneDoc.deliveryFee,
+            minOrderAmount: zoneDoc.minOrderAmount,
+            estimatedDeliveryMinutes: zoneDoc.estimatedDeliveryMinutes,
+          }
+        : null,
+    };
   }
 
   async findActive() {

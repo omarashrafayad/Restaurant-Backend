@@ -4,6 +4,8 @@ import { DeliveryZoneRepository } from '../delivery-zones/repository/delivery-zo
 import { AddressDto, UpdateAddressDto } from '../users/dto/address.dto.js';
 import { NotFoundException } from '../common/error-handling/custom-excepction/not-found.exception.js';
 import { BadRequestException } from '../common/error-handling/custom-excepction/bad-request.exceprions.js';
+import { findAllowedGeoZone, OUTSIDE_DELIVERY_ZONE_MESSAGE } from '../common/utils/geo.util.js';
+import { escapeRegex } from '../common/utils/regex.util.js';
 
 export const MAX_ADDRESSES = 10;
 
@@ -14,9 +16,37 @@ export class AddressesService {
     private readonly zoneRepository: DeliveryZoneRepository,
   ) {}
 
-  /** Validates the zone and returns the normalised address to store. */
+  /** Validates coordinates (Madinaty / El Shorouk) and zone, returning the normalised address to store. */
   async buildAddress<T extends Partial<AddressDto>>(dto: T): Promise<T & { city?: string; cityEn?: string; cityAr?: string }> {
-    if (!dto.zone) return dto;
+    let detectedZoneDoc: any = null;
+
+    if (dto.coordinates) {
+      const geoZone = findAllowedGeoZone(dto.coordinates.lat, dto.coordinates.lng);
+      if (!geoZone) {
+        throw new BadRequestException(OUTSIDE_DELIVERY_ZONE_MESSAGE);
+      }
+      if (!dto.zone) {
+        const aliasRegexes = geoZone.aliases.map((a) => new RegExp(`^${escapeRegex(a)}$`, 'i'));
+        detectedZoneDoc = await this.zoneRepository.findOne({
+          isActive: true,
+          $or: [{ nameEn: { $in: aliasRegexes } }, { nameAr: { $in: aliasRegexes } }],
+        });
+      }
+    }
+
+    if (!dto.zone) {
+      if (detectedZoneDoc) {
+        return {
+          ...dto,
+          zone: detectedZoneDoc._id.toString(),
+          city: detectedZoneDoc.nameEn,
+          cityEn: detectedZoneDoc.nameEn,
+          cityAr: detectedZoneDoc.nameAr,
+        };
+      }
+      return dto;
+    }
+
     const zone = await this.zoneRepository.findOne({ _id: dto.zone as any, isActive: true });
     if (!zone) {
       throw new BadRequestException('Sorry, we do not deliver to this area yet');

@@ -10,11 +10,11 @@ export class OpeningHours {
   day: number;
 
   /** "HH:mm" local time */
-  @Prop({ required: true })
+  @Prop({ default: '00:00' })
   open: string;
 
   /** "HH:mm" local time; may be earlier than `open` for after-midnight closing. */
-  @Prop({ required: true })
+  @Prop({ default: '00:00' })
   close: string;
 
   @Prop({ default: false })
@@ -92,6 +92,13 @@ export class Settings {
   /** Empty list = open 24/7. */
   @Prop({ type: [OpeningHoursSchema], default: [] })
   openingHours: OpeningHours[];
+
+  /** Optional custom message shown when a customer tries to order outside opening hours. */
+  @Prop({ trim: true })
+  closedMessageEn?: string;
+
+  @Prop({ trim: true })
+  closedMessageAr?: string;
 
   /** Percentage added on top of the subtotal (0 when prices include VAT). */
   @Prop({ default: 0, min: 0, max: 100 })

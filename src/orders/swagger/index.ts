@@ -10,10 +10,17 @@ import {
 
 export function CreateOrderSwagger() {
   return applyDecorators(
-    ApiOperation({ summary: 'Place a cash-on-delivery order from the logged-in customer cart' }),
+    ApiOperation({
+      summary: 'Place a cash-on-delivery order from the logged-in customer cart',
+      description:
+        'Delivery address coordinates (lat, lng) must be inside Madinaty or El Shorouk, Egypt; locations outside these bounds return 400.',
+    }),
     ApiBody({ type: CreateOrderDto }),
     ApiResponse({ status: 201, description: 'Order created; includes restaurant contact numbers' }),
-    ApiResponse({ status: 400, description: 'Restaurant closed / cart empty / area not covered / below minimum order' }),
+    ApiResponse({
+      status: 400,
+      description: 'Restaurant closed or outside working hours / outside delivery zone (Madinaty & El Shorouk only) / missing coordinates / cart empty / below minimum order',
+    }),
   );
 }
 

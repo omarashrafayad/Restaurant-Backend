@@ -60,6 +60,31 @@ describe('M3 - checkout', () => {
     assert.equal(res.status, 400);
   });
 
+  it('blocks orders placed outside working hours with an error message', async () => {
+    const c = await readyCustomer(admin.token);
+    // Mark all days closed via dedicated opening-hours endpoint
+    const setClosed = await api(
+      'PATCH',
+      '/settings/opening-hours',
+      { dailyOpen: '12:00', dailyClose: '23:00', closedDays: [0, 1, 2, 3, 4, 5, 6] },
+      admin.token,
+    );
+    assert.equal(setClosed.status, 200, JSON.stringify(setClosed.body));
+    assert.equal(setClosed.body.data.isOpen, false);
+    assert.equal(setClosed.body.data.withinOpeningHours, false);
+
+    const preview = await api('POST', '/order/preview', {}, c.token);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.body.data.canPlaceOrder, false);
+    assert.ok(preview.body.data.issues[0]);
+
+    const orderRes = await api('POST', '/order', {}, c.token);
+    // Reset opening hours before assertions so later tests stay open
+    await api('PATCH', '/settings/opening-hours', { openingHours: [] }, admin.token);
+    assert.equal(orderRes.status, 400);
+    assert.ok(orderRes.body.errors[0].message);
+  });
+
   it('blocks orders with unavailable items and with no address', async () => {
     const c = await readyCustomer(admin.token);
     await api('PATCH', `/products/${c.products[0]._id}`, { isAvailable: false }, admin.token);
@@ -72,6 +97,29 @@ describe('M3 - checkout', () => {
     const res = await api('POST', '/order', {}, noAddress.token);
     assert.equal(res.status, 400);
     assert.match(res.body.errors[0].message, /address/i);
+  });
+
+  it('allows orders inside Madinaty & El Shorouk and rejects coordinates outside delivery zone', async () => {
+    const c = await readyCustomer(admin.token);
+
+    // Outside delivery zone (Downtown Cairo) -> rejected with 400
+    const outside = await api('POST', '/order', { coordinates: { lat: 30.0444, lng: 31.2357 } }, c.token);
+    assert.equal(outside.status, 400);
+    assert.match(outside.body.errors[0].message, /outside the delivery zone|خارج نطاق التوصيل/i);
+
+    // Check location helper endpoint
+    const checkOut = await api('GET', '/delivery-zones/check-location?lat=30.0444&lng=31.2357');
+    assert.equal(checkOut.status, 200);
+    assert.equal(checkOut.body.data.inDeliveryZone, false);
+
+    const checkShorouk = await api('GET', '/delivery-zones/check-location?lat=30.145&lng=31.635');
+    assert.equal(checkShorouk.status, 200);
+    assert.equal(checkShorouk.body.data.inDeliveryZone, true);
+    assert.equal(checkShorouk.body.data.area.key, 'shorouk');
+
+    // Inside El Shorouk -> succeeds
+    const inside = await api('POST', '/order', { coordinates: { lat: 30.145, lng: 31.635 } }, c.token);
+    assert.equal(inside.status, 201, JSON.stringify(inside.body));
   });
 
   it('supports product addons in cart, checkout, and reorder', async () => {
