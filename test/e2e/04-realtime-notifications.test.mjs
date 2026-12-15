@@ -54,14 +54,26 @@ describe('M4 - realtime', () => {
     assert.ok((await pending).count >= 1);
 
     const updated = waitFor(customerSocket, 'order:updated', (p) => p._id === orderId);
-    const notif = waitFor(customerSocket, 'notification:new', (n) => n.data?.orderId === orderId);
+    const notif = waitFor(customerSocket, 'notification:new', (n) => n.data?.orderId === orderId && n.data?.status === 'accepted');
     await api('PATCH', `/order/${orderId}/accept`, { estimatedDeliveryMinutes: 25 }, admin.token);
     const u = await updated;
     assert.equal(u.status, 'accepted');
     assert.ok(u.remainingMinutes <= 25 && u.remainingMinutes >= 24);
     const n = await notif;
-    assert.match(n.title, /تم قبول طلبك/);
-    assert.match(n.body, /25/);
+    assert.match(n.titleAr, /تم تأكيد طلبك/);
+    assert.match(n.bodyAr, /25/);
+
+    // Transition to on_the_way sends "في الطريق إليك" notification with driver info
+    const driver = await staff('delivery');
+    const onTheWayNotif = waitFor(
+      customerSocket,
+      'notification:new',
+      (msg) => msg.data?.orderId === orderId && msg.data?.status === 'on_the_way',
+    );
+    await api('PATCH', `/order/${orderId}/status`, { status: 'on_the_way', deliveryId: driver.user._id }, admin.token);
+    const n2 = await onTheWayNotif;
+    assert.match(n2.titleAr, /في الطريق إليك/);
+    assert.match(n2.bodyAr, new RegExp(driver.user.name));
   });
 
   it('customers do not receive staff events', async () => {

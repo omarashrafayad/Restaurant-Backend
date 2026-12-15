@@ -22,6 +22,7 @@ export class RejectOrderDto {
 }
 
 const STAFF_STATUSES = [
+  OrderStatus.ACCEPTED,
   OrderStatus.PREPARING,
   OrderStatus.ON_THE_WAY,
   OrderStatus.DELIVERED,
@@ -29,9 +30,20 @@ const STAFF_STATUSES = [
 ] as const;
 
 export class UpdateOrderStatusDto {
-  @ApiProperty({ enum: STAFF_STATUSES, example: OrderStatus.PREPARING })
+  @ApiProperty({ enum: STAFF_STATUSES, example: OrderStatus.ACCEPTED })
   @IsIn(STAFF_STATUSES as unknown as string[])
   status: (typeof STAFF_STATUSES)[number];
+
+  @ApiPropertyOptional({
+    example: 45,
+    description: 'Estimated delivery time in minutes (optional when changing status to accepted)',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(5)
+  @Max(300)
+  estimatedDeliveryMinutes?: number;
 
   @ApiPropertyOptional({
     example: '60d0fe4f5311236168a109ca',

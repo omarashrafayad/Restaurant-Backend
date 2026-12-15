@@ -31,24 +31,62 @@ function orderSummary(order: any) {
   };
 }
 
-function customerMessage(e: OrderStatusChangedEvent): { title: string; body: string } | null {
+function customerMessage(
+  e: OrderStatusChangedEvent,
+): { titleEn: string; titleAr: string; bodyEn: string; bodyAr: string } | null {
   const n = `#${e.order.orderNumber}`;
   switch (e.status) {
     case OrderStatus.ACCEPTED:
-      return { title: `تم قبول طلبك ${n} 🎉`, body: `الوقت المتوقع للتوصيل ${e.order.estimatedDeliveryMinutes} دقيقة` };
+      return {
+        titleEn: `Order ${n} Confirmed 🎉`,
+        titleAr: `تم تأكيد طلبك ${n} 🎉`,
+        bodyEn: `Your order has been confirmed. Estimated delivery time: ${e.order.estimatedDeliveryMinutes} minutes`,
+        bodyAr: `تم تأكيد طلبك، والوقت المتوقع للتوصيل ${e.order.estimatedDeliveryMinutes} دقيقة`,
+      };
     case OrderStatus.PREPARING:
-      return { title: `جاري تحضير طلبك ${n} 👨‍🍳`, body: 'المطبخ بدأ يجهز طلبك' };
-    case OrderStatus.ON_THE_WAY:
-      return { title: `طلبك ${n} في الطريق 🛵`, body: 'المندوب في الطريق إليك' };
+      return {
+        titleEn: `Preparing your order ${n} 👨‍🍳`,
+        titleAr: `جاري تحضير طلبك ${n} 👨‍🍳`,
+        bodyEn: 'The kitchen has started preparing your order',
+        bodyAr: 'المطبخ بدأ يجهز طلبك',
+      };
+    case OrderStatus.ON_THE_WAY: {
+      const driverName = e.order.delivery?.name;
+      return {
+        titleEn: `Your order ${n} is on the way 🛵`,
+        titleAr: `طلبك ${n} في الطريق إليك 🛵`,
+        bodyEn: driverName
+          ? `Driver ${driverName} is on the way with your order`
+          : 'Your delivery driver is on the way to you',
+        bodyAr: driverName
+          ? `المندوب ${driverName} في الطريق إليك بطلبك`
+          : 'المندوب في الطريق إليك بطلبك',
+      };
+    }
     case OrderStatus.DELIVERED:
-      return { title: `تم توصيل طلبك ${n}`, body: 'بالهنا والشفا! قيّم تجربتك معانا ⭐' };
+      return {
+        titleEn: `Order ${n} Delivered`,
+        titleAr: `تم توصيل طلبك ${n}`,
+        bodyEn: 'Enjoy your meal! Please rate your experience with us ⭐',
+        bodyAr: 'بالهنا والشفا! قيّم تجربتك معانا ⭐',
+      };
     case OrderStatus.REJECTED:
-      return { title: `نعتذر، لم نتمكن من قبول طلبك ${n}`, body: e.order.rejectionReason || 'تواصل معنا للمزيد من التفاصيل' };
+      return {
+        titleEn: `Sorry, we could not accept your order ${n}`,
+        titleAr: `نعتذر، لم نتمكن من قبول طلبك ${n}`,
+        bodyEn: e.order.rejectionReason || 'Please contact us for more details',
+        bodyAr: e.order.rejectionReason || 'تواصل معنا للمزيد من التفاصيل',
+      };
     case OrderStatus.CANCELLED:
       // The customer already knows they cancelled.
       return e.actor === 'customer'
         ? null
-        : { title: `تم إلغاء طلبك ${n}`, body: e.order.cancellationReason || 'تواصل مع المطعم للمزيد من التفاصيل' };
+        : {
+            titleEn: `Your order ${n} has been cancelled`,
+            titleAr: `تم إلغاء طلبك ${n}`,
+            bodyEn: e.order.cancellationReason || 'Please contact the restaurant for more details',
+            bodyAr: e.order.cancellationReason || 'تواصل مع المطعم للمزيد من التفاصيل',
+          };
     default:
       return null;
   }
@@ -92,7 +130,7 @@ export class OrderNotificationsListener {
   async onStatusChanged(event: OrderStatusChangedEvent) {
     try {
       const summary = orderSummary(event.order);
-      const userId = event.order.user.toString();
+      const userId = (event.order.user?._id ?? event.order.user).toString();
       this.realtime.toUser(userId, SocketEvents.ORDER_UPDATED, summary);
       const deliveryId = event.order.delivery?._id?.toString() ?? event.order.delivery?.toString();
       if (deliveryId) {
@@ -114,7 +152,13 @@ export class OrderNotificationsListener {
         await this.notifications.notifyUser(userId, {
           type: NotificationType.ORDER_STATUS,
           ...msg,
-          data: { orderId: summary._id, status: event.status },
+          data: {
+            orderId: summary._id,
+            orderNumber: String(event.order.orderNumber ?? ''),
+            status: event.status,
+            ...(event.order.delivery?.name && { deliveryName: String(event.order.delivery.name) }),
+            ...(event.order.delivery?.phone && { deliveryPhone: String(event.order.delivery.phone) }),
+          },
         });
       }
     } catch (err: any) {

@@ -126,6 +126,7 @@ export class OrdersController {
     return this.ordersService.transition(id, body.status as OrderStatus, restaurant(principal), {
       reason: body.reason,
       deliveryId: body.deliveryId,
+      estimatedDeliveryMinutes: body.estimatedDeliveryMinutes,
     });
   }
 

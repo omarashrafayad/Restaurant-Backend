@@ -55,10 +55,13 @@ export function FindOrderByIdSwagger() {
 
 export function AcceptOrderSwagger() {
   return applyDecorators(
-    ApiOperation({ summary: 'Admin/Manager accepts order and estimates delivery time' }),
+    ApiOperation({
+      summary: 'Admin/Manager confirms/accepts order and notifies customer',
+      description: 'Confirms the order, sets ETA, and automatically sends a "تم تأكيد طلبك" notification (Push + Socket + Inbox) to the customer.',
+    }),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiBody({ type: AcceptOrderDto }),
-    ApiResponse({ status: 200, description: 'Order accepted' }),
+    ApiResponse({ status: 200, description: 'Order confirmed and customer notified' }),
   );
 }
 
@@ -74,8 +77,9 @@ export function RejectOrderSwagger() {
 export function UpdateOrderStatusSwagger() {
   return applyDecorators(
     ApiOperation({
-      summary: 'Admin/Manager updates order status workflow',
-      description: 'When changing status to "on_the_way", deliveryId (a user with role "delivery") is required and the delivery name is returned in the order response.',
+      summary: 'Admin/Manager updates order status workflow and notifies customer',
+      description:
+        'Supports accepted (تم التأكيد), preparing, on_the_way (في الطريق إليك), delivered, and cancelled. Automatically sends a notification (Push + Socket + Inbox) to the customer. When changing status to "on_the_way", deliveryId (role: delivery) is required.',
     }),
     ApiParam({ name: 'id', required: true, type: String }),
     ApiBody({ type: UpdateOrderStatusDto }),

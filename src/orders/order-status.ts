@@ -42,7 +42,7 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
 /** Arabic labels used in push notifications. */
 export const STATUS_LABELS_AR: Record<OrderStatus, string> = {
   [OrderStatus.PENDING]: 'في انتظار تأكيد المطعم',
-  [OrderStatus.ACCEPTED]: 'تم قبول طلبك',
+  [OrderStatus.ACCEPTED]: 'تم تأكيد طلبك',
   [OrderStatus.PREPARING]: 'جاري تحضير طلبك',
   [OrderStatus.ON_THE_WAY]: 'طلبك في الطريق إليك',
   [OrderStatus.DELIVERED]: 'تم توصيل طلبك',

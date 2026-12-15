@@ -70,24 +70,54 @@ export class NotificationsService {
 
   // ---------------- sending ----------------
 
-  /** Personal notification: inbox + socket + push to the customer's phones. */
+  /** Personal notification: inbox + socket + push to the customer's phones (respects device language). */
   async notifyUser(userId: string, input: NotifyInput) {
-    const title = (input.titleEn || input.title || '').trim();
-    const body = (input.bodyEn || input.body || '').trim();
+    const title = (input.titleEn || input.title || input.titleAr || '').trim();
+    const body = (input.bodyEn || input.body || input.bodyAr || '').trim();
+    const titleAr = (input.titleAr || title).trim();
+    const bodyAr = (input.bodyAr || body).trim();
+
     const doc = await this.notificationModel.create({
       audience: 'user',
       user: new Types.ObjectId(userId),
       ...input,
       title,
+      titleAr,
       body,
+      bodyAr,
       data: input.data ?? {},
     });
     this.realtime.toUser(userId, SocketEvents.NOTIFICATION, doc.toObject());
-    await this.pushToUsers([userId], 'customer', {
-      title: input.titleAr || title,
-      body: input.bodyAr || body,
-      data: input.data,
-    });
+
+    const devices = await this.deviceModel
+      .find({ user: new Types.ObjectId(userId), app: 'customer' })
+      .select('token lang')
+      .lean();
+    const arTokens = devices.filter((d) => d.lang !== 'en').map((d) => d.token);
+    const enTokens = devices.filter((d) => d.lang === 'en').map((d) => d.token);
+
+    const invalid: string[] = [];
+    if (arTokens.length) {
+      invalid.push(
+        ...(await this.push.sendToTokens(arTokens, {
+          title: titleAr,
+          body: bodyAr,
+          data: input.data,
+        })),
+      );
+    }
+    if (enTokens.length) {
+      invalid.push(
+        ...(await this.push.sendToTokens(enTokens, {
+          title,
+          body,
+          data: input.data,
+        })),
+      );
+    }
+    if (invalid.length) {
+      await this.deviceModel.deleteMany({ token: { $in: invalid } });
+    }
     return doc;
   }
 
